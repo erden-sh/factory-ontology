@@ -5,10 +5,10 @@
 @prefix dct: <http://purl.org/dc/terms/> .
 
 <https://erden.sh/o/erden-sh/factory> a owl:Ontology ;
-    rdfs:label "Factory: roles, seats and holders" ;
-    dct:title "Factory: roles, seats and holders"@en ;
-    dct:description "What the factory is made of, kept apart from how it works (ontology, not implementation)."@en ;
-    rdfs:comment "What the factory is made of, kept apart from how it works." ;
+    rdfs:label "Factory: seats, holders, tasks and workflows" ;
+    dct:title "Factory: seats, holders, tasks and workflows"@en ;
+    dct:description "What a software factory run by AI agent sessions is made of, kept apart from how it works (ontology, not implementation)."@en ;
+    rdfs:comment "What a software factory run by AI agent sessions is made of, kept apart from how it works. Its purpose: the factory keeps working when any one session stops or restarts, including the session that coordinates the others. So responsibility lives in seats, not sessions: a seat's promises, decisions, tasks and history belong to the seat and outlive whoever holds it, and every record is only ever added to, so a replacement holder reads where things stand from the records alone. This layer is generic; a deployment, or a higher-level ontology for one team, adds its own states, transitions and rules with the vocabulary defined here." ;
     dct:created "2026-12-11"^^xsd:date ;
     dct:modified "2026-12-11"^^xsd:date ;
     dct:creator "Ingenio Ventures Inc." .
@@ -28,7 +28,7 @@ dct:creator a owl:AnnotationProperty .
 
 e:Deployment a owl:Class ;
     rdfs:label "deployment" ;
-    rdfs:comment "One install of the factory plugin in one workspace, with its own values. The plugin defines the shape; each deployment fills it in." .
+    rdfs:comment "One install of the factory in one workspace. The factory defines the shape, the same for every deployment; each deployment keeps its own values (its members, streams, seats, workflows and records) in its own workspace's data, so nothing about one deployment is built into the factory." .
 
 e:Principal a owl:Class ;
     rdfs:label "principal" ;
