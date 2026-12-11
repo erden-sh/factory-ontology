@@ -1,5 +1,5 @@
 # @ask     Which things can a seat cover?
-# @expect  rows == 4
+# @expect  rows == 5
 # @from    Deployments, streams and tasks are scopes; the reasoner infers the type.
 PREFIX e: <https://erden.sh/o/erden-sh/factory#>
 SELECT ?scope

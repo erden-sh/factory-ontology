@@ -5,6 +5,8 @@ PREFIX e: <https://erden.sh/o/erden-sh/factory#>
 SELECT ?seat
 WHERE {
     ?seat e:holderMode e:Standing .
-    FILTER NOT EXISTS { ?h e:ofSeat ?seat .
-        FILTER NOT EXISTS { ?h e:endedAt ?end } }
+    FILTER NOT EXISTS {
+        ?h e:ofSeat ?seat .
+        FILTER NOT EXISTS { ?h e:endedAt ?end }
+    }
 }

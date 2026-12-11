@@ -171,7 +171,49 @@ e:Reviewer a e:Role ;
 
 e:Task a owl:Class ;
     rdfs:label "task" ;
-    rdfs:comment "Work handed from one seat to another. It brings its result back to the seat that handed it out; a handover is a task, not a chat message (settled point 2)." .
+    rdfs:comment "Work handed from one seat to another, in one stream, on behalf of one person. It says what is to be done and when it was handed out, and brings its result back to the seat that handed it out; a handover is a task, not a chat message (settled point 2). A task is open until it is closed. Closing adds when, with which outcome and, when delivered, the result; nothing about the task is changed, so a replacement holder can always tell what is still open, what came back and what was dropped. When a task closes, its worker seat closes with it: the seat keeps its record but has no holder again." .
+
+e:inStream a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "in stream" ;
+    rdfs:comment "The stream a task belongs to." ;
+    rdfs:domain e:Task ;
+    rdfs:range e:Stream .
+
+e:handedOutAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "handed out at" ;
+    rdfs:comment "When the task was handed out." ;
+    rdfs:domain e:Task ;
+    rdfs:range xsd:dateTime .
+
+e:taskClosedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "task closed at" ;
+    rdfs:comment "When the task closed: its result came back, or it was withdrawn. A task without it is open." ;
+    rdfs:domain e:Task ;
+    rdfs:range xsd:dateTime .
+
+e:outcome a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "outcome" ;
+    rdfs:comment "How a closed task ended: delivered or withdrawn." ;
+    rdfs:domain e:Task ;
+    rdfs:range e:TaskOutcome .
+
+e:result a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "result" ;
+    rdfs:comment "What a delivered task brought back, in plain words or as a link to it; for a withdrawn task, why it was dropped." ;
+    rdfs:domain e:Task ;
+    rdfs:range xsd:string .
+
+e:TaskOutcome a owl:Class ;
+    rdfs:label "task outcome" ;
+    rdfs:comment "How a closed task ended." .
+
+e:Delivered a e:TaskOutcome ;
+    rdfs:label "delivered" ;
+    rdfs:comment "The work was done and its result came back to the seat that handed it out." .
+
+e:Withdrawn a e:TaskOutcome ;
+    rdfs:label "withdrawn" ;
+    rdfs:comment "The task was dropped before it was done. Its result says why." .
 
 e:onBehalfOf a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "on behalf of" ;
@@ -239,8 +281,8 @@ e:Decision a owl:Class ;
 
 e:statement a owl:DatatypeProperty, owl:FunctionalProperty ;
     rdfs:label "statement" ;
-    rdfs:comment "What a promise commits to, or what a decision decided, in plain words." ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( e:Promise e:Decision ) ] ;
+    rdfs:comment "What a task asks for, what a promise commits to, or what a decision decided, in plain words." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( e:Task e:Promise e:Decision ) ] ;
     rdfs:range xsd:string .
 
 e:replaces a owl:ObjectProperty ;
@@ -298,4 +340,4 @@ e:holderMode a owl:ObjectProperty, owl:FunctionalProperty ;
 [  ]
 
 a owl:AllDisjointClasses ;
-    owl:members ( e:Deployment e:Person e:Group e:Stream e:Role e:Seat e:Session e:Task e:Promise e:Decision e:Holding e:HolderMode ) .
+    owl:members ( e:Deployment e:Person e:Group e:Stream e:Role e:Seat e:Session e:Task e:Promise e:Decision e:Holding e:HolderMode e:TaskOutcome ) .

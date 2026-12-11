@@ -1,0 +1,6 @@
+# @ask     Which tasks came back, with what outcome and result?
+# @expect  rows == 1
+# @from    Closing a task records its outcome and result, so a new holder can see what was already done.
+PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+SELECT ?task ?outcome ?result
+WHERE { ?task e:taskClosedAt ?closed ; e:outcome ?outcome ; e:result ?result }

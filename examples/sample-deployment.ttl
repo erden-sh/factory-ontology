@@ -61,6 +61,9 @@ x:web-owner a e:Seat ;
 
 x:task-1 a e:Task ;
     rdfs:label "Fix the sign-in redirect" ;
+    e:inStream x:web ;
+    e:statement "Fix the redirect loop after signing in with a magic link." ;
+    e:handedOutAt "2026-12-10T15:00:00Z"^^xsd:dateTime ;
     e:onBehalfOf x:ben ;
     e:handedOutBy x:web-owner ;
     e:assignedTo x:worker-1 .
@@ -143,3 +146,34 @@ x:holding-4 a e:Holding ;
     e:ofSeat x:worker-1 ;
     e:bySession x:session-3 ;
     e:startedAt "2026-12-10T15:05:00Z"^^xsd:dateTime .
+# A task that already came back: delivered, with its result. Its worker seat
+# closed with it, so its holding ended.
+x:task-2 a e:Task ;
+    rdfs:label "Add dark mode to settings" ;
+    e:inStream x:mobile ;
+    e:statement "Add a dark mode switch to the settings screen." ;
+    e:handedOutAt "2026-12-09T10:00:00Z"^^xsd:dateTime ;
+    e:onBehalfOf x:ana ;
+    e:handedOutBy x:mobile-owner ;
+    e:assignedTo x:worker-2 ;
+    e:taskClosedAt "2026-12-09T17:00:00Z"^^xsd:dateTime ;
+    e:outcome e:Delivered ;
+    e:result "Merged: settings screen has a dark mode switch." .
+
+x:worker-2 a e:Seat ;
+    rdfs:label "Worker on task 2" ;
+    e:ofRole e:Worker ;
+    e:inDeployment x:deployment ;
+    e:scope x:task-2 ;
+    e:holderMode e:OnDemand ;
+    e:reportsTo x:mobile-owner .
+
+x:session-5 a e:Session ;
+    rdfs:label "Session 5" .
+
+x:holding-5 a e:Holding ;
+    e:ofSeat x:worker-2 ;
+    e:bySession x:session-5 ;
+    e:startedAt "2026-12-09T10:05:00Z"^^xsd:dateTime ;
+    e:endedAt "2026-12-09T17:00:00Z"^^xsd:dateTime ;
+    e:howEnded "The task was delivered." .

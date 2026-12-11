@@ -37,6 +37,20 @@ e:SeatShape a sh:NodeShape ;
 e:TaskShape a sh:NodeShape ;
     sh:targetClass e:Task ;
     sh:property [ sh:path e:onBehalfOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Person ] ;
+    sh:property [ sh:path e:inStream ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Stream ], [
+        sh:path e:statement ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string
+    ], [ sh:path e:handedOutAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ], [
+        sh:path e:taskClosedAt ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime
+    ], [ sh:path e:outcome ; sh:maxCount 1 ; sh:class e:TaskOutcome ], [
+        sh:path e:result ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string
+    ] ;
     sh:property [ sh:path e:handedOutBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Seat ], [
         sh:path e:assignedTo ;
         sh:minCount 1 ;
@@ -183,6 +197,8 @@ e:SeatDeploymentFitsScope a sh:NodeShape ;
             { ?scope a e:Deployment . BIND (?scope AS ?expected) }
             UNION
             { ?scope e:inDeployment ?expected }
+            UNION
+            { ?scope e:inStream ?stream . ?stream e:inDeployment ?expected }
             FILTER (?expected != ?d)
         }"""
     ] .
@@ -303,5 +319,47 @@ e:OneSeatAtATime a sh:NodeShape ;
             OPTIONAL { ?b e:endedAt ?endB }
             FILTER (STR(?a) < STR(?b))
             FILTER ((!BOUND(?endA) || ?startB < ?endA) && (!BOUND(?endB) || ?startA < ?endB))
+        }"""
+    ] .
+# Task state: open until closed; a closed task says how it ended.
+
+e:TaskClosesAfterHandedOut a sh:NodeShape ;
+    sh:targetClass e:Task ;
+    sx:selftestFixture """t:k a e:Task ; e:handedOutAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:taskClosedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:outcome e:Withdrawn ; e:result "x" .""" ;
+    sh:sparql [
+        sh:message "This task closed before it was handed out." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:handedOutAt ?out ; e:taskClosedAt ?closed . FILTER (?closed < ?out) }"""
+    ] .
+
+e:ClosedTaskSaysHow a sh:NodeShape ;
+    sh:targetClass e:Task ;
+    sx:selftestFixture """t:k a e:Task ; e:taskClosedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This task is closed but doesn't say its outcome and result." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:taskClosedAt ?closed . FILTER (NOT EXISTS { $this e:outcome ?o } || NOT EXISTS { $this e:result ?r }) }"""
+    ] .
+
+e:OutcomeOnlyWhenClosed a sh:NodeShape ;
+    sh:targetClass e:Task ;
+    sx:selftestFixture """t:k a e:Task ; e:outcome e:Delivered ; e:result "x" .""" ;
+    sh:sparql [
+        sh:message "This task has an outcome or result but is not closed." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { { $this e:outcome ?o } UNION { $this e:result ?r } FILTER NOT EXISTS { $this e:taskClosedAt ?closed } }"""
+    ] .
+
+e:WorkerSeatClosesWithItsTask a sh:NodeShape ;
+    sh:targetClass e:Task ;
+    sx:selftestFixture """t:k a e:Task ; e:taskClosedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:outcome e:Delivered ; e:result "x" . t:w a e:Seat ; e:ofRole e:Worker ; e:scope t:k . t:h a e:Holding ; e:ofSeat t:w ; e:startedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This task is closed but its worker seat still has a holder." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this e:taskClosedAt ?closed .
+            ?seat e:ofRole e:Worker ; e:scope $this .
+            ?h e:ofSeat ?seat .
+            FILTER NOT EXISTS { ?h e:endedAt ?end }
         }"""
     ] .

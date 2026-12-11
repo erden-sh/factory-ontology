@@ -1,0 +1,9 @@
+# @ask     Which tasks are still open, what do they ask for, and which seat is waiting on each?
+# @expect  rows == 1
+# @from    A task is open until it is closed; the seat that handed it out is waiting on its result.
+PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+SELECT ?task ?statement ?waiting
+WHERE {
+    ?task a e:Task ; e:statement ?statement ; e:handedOutBy ?waiting .
+    FILTER NOT EXISTS { ?task e:taskClosedAt ?closed }
+}
