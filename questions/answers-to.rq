@@ -1,0 +1,8 @@
+# @ask     Who does each seat bring its questions to, and are they in the deployment?
+# @expect  rows == 1
+# @from    A deployment has members, not one owner; the lead seat answers to a person or group among them.
+PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+SELECT ?seat ?who
+WHERE { ?seat e:answersTo ?who ; e:inDeployment ?d .
+
+    ?d e:hasMember ?who }

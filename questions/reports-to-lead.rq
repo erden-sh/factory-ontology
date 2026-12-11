@@ -3,6 +3,8 @@
 # @from    Stream owner seats report to the lead (sample data).
 PREFIX e: <https://erden.sh/o/erden-sh/factory#>
 SELECT ?seat
-WHERE { ?lead e:ofRole e:Lead .
+WHERE {
+    ?lead e:ofRole e:Lead .
 
-    ?seat e:reportsTo ?lead }
+    ?seat e:reportsTo ?lead
+}

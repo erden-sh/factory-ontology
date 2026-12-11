@@ -3,13 +3,23 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-# A made-up small team, shaped like a real deployment but not ours: one owner,
-# two streams, a lead, two stream owners, and one task with its worker and
-# reviewer. Every name is invented.
+# A made-up small team, shaped like a real deployment but not ours: two people
+# and a group, two streams, a lead, two stream owners, and one task with its
+# worker and reviewer. Every name is invented.
 
-x:deployment a e:Deployment ; rdfs:label "Sample deployment" ; e:hasOwner x:owner .
+x:deployment a e:Deployment ;
+    rdfs:label "Sample deployment" ;
+    e:hasMember x:ana, x:ben, x:product .
 
-x:owner a e:Owner ; rdfs:label "Sample owner" .
+x:ana a e:Person ;
+    rdfs:label "Ana" ;
+    e:memberOf x:product .
+
+x:ben a e:Person ;
+    rdfs:label "Ben" .
+
+x:product a e:Group ;
+    rdfs:label "Product" .
 
 x:web a e:Stream ; rdfs:label "Web app" ; e:inDeployment x:deployment .
 
@@ -32,9 +42,9 @@ x:lead a e:Seat ;
     # Handover: session 1 held this seat and stopped; session 4 took it.
     # What the seat owes and decided stays with the seat.
     e:heldBy x:session-4 ;
-    e:answersTo x:owner .
+    e:answersTo x:product .
 
-# Steered live by the owner, so it keeps a standing holder.
+# Ben steers the mobile app live, so it keeps a standing holder.
 x:mobile-owner a e:Seat ;
     rdfs:label "Mobile app owner" ;
     e:ofRole e:StreamOwner ;
@@ -55,6 +65,7 @@ x:web-owner a e:Seat ;
 
 x:task-1 a e:Task ;
     rdfs:label "Fix the sign-in redirect" ;
+    e:onBehalfOf x:ben ;
     e:handedOutBy x:web-owner ;
     e:assignedTo x:worker-1 .
 
@@ -96,21 +107,21 @@ x:decision-0 a e:Decision ;
     e:madeBy x:lead ;
     e:statement "The web app owner seat is standing." ;
     e:decidedAt "2026-12-01T09:00:00Z"^^xsd:dateTime ;
-    e:reason "The owner was steering the web app live during the launch." .
+    e:reason "Ana was steering the web app live during the launch." .
 
 x:promise-2 a e:Promise ;
-    rdfs:label "Plan for the owner" ;
+    rdfs:label "Plan for the product group" ;
     e:madeBy x:lead ;
-    e:owedTo x:owner ;
-    e:statement "Send the owner a one-page plan for approval." ;
+    e:owedTo x:product ;
+    e:statement "Send the product group a one-page plan for approval." ;
     e:openedAt "2026-12-10T18:00:00Z"^^xsd:dateTime .
 
 # Kept: closing adds a record; nothing about the promise was changed.
 x:promise-3 a e:Promise ;
-    rdfs:label "Release notes for the owner" ;
+    rdfs:label "Release notes for Ana" ;
     e:madeBy x:lead ;
-    e:owedTo x:owner ;
-    e:statement "Send the owner the release notes for version 2." ;
+    e:owedTo x:ana ;
+    e:statement "Send Ana the release notes for version 2." ;
     e:openedAt "2026-12-08T10:00:00Z"^^xsd:dateTime ;
     e:closedAt "2026-12-09T16:30:00Z"^^xsd:dateTime ;
     e:howClosed "Sent." .

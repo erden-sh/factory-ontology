@@ -33,15 +33,31 @@ e:Deployment a owl:Class ;
     rdfs:label "deployment" ;
     rdfs:comment "One install of the factory plugin in one workspace, with its own values. The plugin defines the shape; each deployment fills it in (settled point 1)." .
 
-e:Owner a owl:Class ;
-    rdfs:label "owner" ;
-    rdfs:comment "The person a deployment answers to." .
+e:Principal a owl:Class ;
+    rdfs:label "principal" ;
+    rdfs:comment "A person or a group: someone a seat can answer to and a promise can be owed to. A deployment has no single owner; it has members." .
 
-e:hasOwner a owl:ObjectProperty, owl:FunctionalProperty ;
-    rdfs:label "has owner" ;
-    rdfs:comment "The one owner a deployment answers to." ;
+e:Person a owl:Class ;
+    rdfs:label "person" ;
+    rdfs:subClassOf e:Principal ;
+    rdfs:comment "A named individual who works in a deployment." .
+
+e:Group a owl:Class ;
+    rdfs:label "group" ;
+    rdfs:subClassOf e:Principal ;
+    rdfs:comment "A named set of people, as in a directory (Google Workspace groups, Active Directory groups). A seat can answer to a group instead of one person." .
+
+e:memberOf a owl:ObjectProperty ;
+    rdfs:label "member of" ;
+    rdfs:comment "A group this person belongs to." ;
+    rdfs:domain e:Person ;
+    rdfs:range e:Group .
+
+e:hasMember a owl:ObjectProperty ;
+    rdfs:label "has member" ;
+    rdfs:comment "A person or group who works in this deployment." ;
     rdfs:domain e:Deployment ;
-    rdfs:range e:Owner .
+    rdfs:range e:Principal .
 
 e:Stream a owl:Class ;
     rdfs:label "stream" ;
@@ -103,13 +119,13 @@ e:reportsTo a owl:ObjectProperty ;
 
 e:answersTo a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "answers to" ;
-    rdfs:comment "The owner a seat brings questions to that it may not decide alone. The lead seat answers to the deployment's owner." ;
+    rdfs:comment "The person or group a seat brings questions to that it may not decide alone. The lead seat always answers to someone." ;
     rdfs:domain e:Seat ;
-    rdfs:range e:Owner .
+    rdfs:range e:Principal .
 
 e:Lead a e:Role ;
     rdfs:label "lead" ;
-    rdfs:comment "One seat per deployment. Answers to the owner; covers the whole deployment; decides engineering, stream ownership and starting or stopping sessions within budget; brings product, money, outward-facing, credential and irreversible questions to the owner." .
+    rdfs:comment "One seat per deployment. Covers the whole deployment; decides engineering, stream ownership and starting or stopping sessions within budget; brings product, money, outward-facing, credential and irreversible questions to the person or group it answers to." .
 
 e:StreamOwner a e:Role ;
     rdfs:label "stream owner" ;
@@ -129,6 +145,12 @@ e:Task a owl:Class ;
     rdfs:label "task" ;
     rdfs:comment "Work handed from one seat to another. It brings its result back to the seat that handed it out; a handover is a task, not a chat message (settled point 2)." .
 
+e:onBehalfOf a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "on behalf of" ;
+    rdfs:comment "The person the task is being done for. Set on each task, so different tasks in one deployment can serve different people." ;
+    rdfs:domain e:Task ;
+    rdfs:range e:Person .
+
 e:handedOutBy a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "handed out by" ;
     rdfs:comment "The seat that handed out the task and receives its result." ;
@@ -147,15 +169,15 @@ e:Promise a owl:Class ;
 
 e:Party a owl:Class ;
     rdfs:label "party" ;
-    rdfs:comment "Someone a promise can be owed to: the owner, or a seat." .
+    rdfs:comment "Someone a promise can be owed to: a person, a group, or a seat." .
 
-e:Owner rdfs:subClassOf e:Party .
+e:Principal rdfs:subClassOf e:Party .
 
 e:Seat rdfs:subClassOf e:Party .
 
 e:owedTo a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "owed to" ;
-    rdfs:comment "Who the promise is owed to: the owner, or another seat." ;
+    rdfs:comment "Who the promise is owed to: a person, a group, or another seat." ;
     rdfs:domain e:Promise ;
     rdfs:range e:Party .
 
@@ -225,7 +247,7 @@ e:HolderMode a owl:Class ;
 
 e:Standing a e:HolderMode ;
     rdfs:label "standing" ;
-    rdfs:comment "The seat keeps a holder between tasks, because the owner works with it live. The lead seat, and stream owner seats the owner steers live." .
+    rdfs:comment "The seat keeps a holder between tasks, because a person works with it live. Usually the lead seat, and stream owner seats someone steers live." .
 
 e:OnDemand a e:HolderMode ;
     rdfs:label "on demand" ;
@@ -239,7 +261,7 @@ e:holderMode a owl:ObjectProperty, owl:FunctionalProperty ;
 
 # --- Cardinalities and disjointness ---------------------------------------
 # "At most one" is stated by functional properties above (a seat has at most
-# one holder, scope, role, owner it answers to; a session holds at most one
+# one holder, scope, role, principal it answers to; a session holds at most one
 # seat). "Exactly one", "at least one" and the counting rules across things
 # live in shapes.ttl, where the check enforces them.
 
@@ -248,4 +270,4 @@ e:holderMode a owl:ObjectProperty, owl:FunctionalProperty ;
 [  ]
 
 a owl:AllDisjointClasses ;
-    owl:members ( e:Deployment e:Owner e:Stream e:Role e:Seat e:Session e:Task e:Promise e:Decision e:HolderMode ) .
+    owl:members ( e:Deployment e:Person e:Group e:Stream e:Role e:Seat e:Session e:Task e:Promise e:Decision e:HolderMode ) .

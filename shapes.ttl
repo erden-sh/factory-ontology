@@ -7,7 +7,7 @@
 
 e:DeploymentShape a sh:NodeShape ;
     sh:targetClass e:Deployment ;
-    sh:property [ sh:path e:hasOwner ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Owner ] .
+    sh:property [ sh:path e:hasMember ; sh:minCount 1 ; sh:class e:Principal ] .
 
 e:StreamShape a sh:NodeShape ;
     sh:targetClass e:Stream ;
@@ -32,10 +32,11 @@ e:SeatShape a sh:NodeShape ;
         sh:path e:heldBy ;
         sh:maxCount 1 ;
         sh:class e:Session
-    ], [ sh:path e:answersTo ; sh:maxCount 1 ; sh:class e:Owner ] .
+    ], [ sh:path e:answersTo ; sh:maxCount 1 ; sh:class e:Principal ] .
 
 e:TaskShape a sh:NodeShape ;
     sh:targetClass e:Task ;
+    sh:property [ sh:path e:onBehalfOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Person ] ;
     sh:property [ sh:path e:handedOutBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Seat ], [
         sh:path e:assignedTo ;
         sh:minCount 1 ;
@@ -221,4 +222,16 @@ e:ReplacesAnEarlierDecision a sh:NodeShape ;
         sh:message "This decision replaces a decision made at the same time or later." ;
         sh:prefixes e:Prefixes ;
         sh:select """SELECT $this WHERE { $this e:decidedAt ?mine ; e:replaces ?earlier . ?earlier e:decidedAt ?theirs . FILTER (?theirs >= ?mine) }"""
+    ] .
+# The lead seat answers to someone in its deployment.
+e:LeadAnswersToAMember a sh:NodeShape ;
+    sh:targetClass e:Seat ;
+    sx:selftestFixture """t:seat a e:Seat ; e:ofRole e:Lead ; e:inDeployment t:d . t:d a e:Deployment .""" ;
+    sh:sparql [
+        sh:message "This lead seat doesn't answer to a person or group in its deployment." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this e:ofRole e:Lead ; e:inDeployment ?d .
+            FILTER NOT EXISTS { $this e:answersTo ?who . ?d e:hasMember ?who }
+        }"""
     ] .
