@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Formats Turtle and SPARQL files with the formatter the Mentor VS Code extension uses.",
+  "dependencies": {
+    "@faubulous/mentor-rdf-serializers": "1.13.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12"
+  }
+}
