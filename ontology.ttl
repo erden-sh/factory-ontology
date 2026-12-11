@@ -8,7 +8,7 @@
     rdfs:label "Factory: seats, holders, tasks and workflows" ;
     dct:title "Factory: seats, holders, tasks and workflows"@en ;
     dct:description "What a software factory run by AI agent sessions is made of, kept apart from how it works (ontology, not implementation)."@en ;
-    rdfs:comment "What a software factory run by AI agent sessions is made of, kept apart from how it works. Its purpose: the factory keeps working when any one session stops or restarts, including the session that coordinates the others. So responsibility lives in seats, not sessions: a seat's promises, decisions, tasks and history belong to the seat and outlive whoever holds it, and every record is only ever added to, so a replacement holder reads where things stand from the records alone. This layer is generic; a deployment, or a higher-level ontology for one team, adds its own states, transitions and rules with the vocabulary defined here." ;
+    rdfs:comment "What a software factory run by AI agent sessions is made of, kept apart from how it works. Its purpose: the factory keeps working when any one session stops, crashes or restarts, including the session that coordinates the others. So responsibility lives in seats, not sessions: a seat's promises, decisions, tasks and history belong to the seat and outlive whoever holds it. Records are only ever added: events (holdings, state changes, promises, decisions) are never changed except to add how they ended, and settings that change over time (how a seat is run, which workflow a stream uses) are dated records, where a change adds a new record that replaces the last. A replacement holder reads where things stand from the records alone. This layer is generic: a deployment, or a higher-level ontology for one team, adds its own roles, task states, transitions and rules with the vocabulary defined here, and generic tooling checks them by reading only these terms." ;
     dct:created "2026-12-11"^^xsd:date ;
     dct:modified "2026-12-11"^^xsd:date ;
     dct:creator "Ingenio Ventures Inc." .
@@ -24,28 +24,33 @@ dct:modified a owl:AnnotationProperty .
 
 dct:creator a owl:AnnotationProperty .
 
-# --- Who and where ---------------------------------------------------------
+# --- Who and where -------------------------------------------------------------
 
 e:Deployment a owl:Class ;
     rdfs:label "deployment" ;
     rdfs:comment "One install of the factory in one workspace. The factory defines the shape, the same for every deployment; each deployment keeps its own values (its members, streams, seats, workflows and records) in its own workspace's data, so nothing about one deployment is built into the factory." .
 
+e:Party a owl:Class ;
+    rdfs:label "party" ;
+    rdfs:comment "Someone who can act or be owed something: a person, a group, or a seat." .
+
 e:Principal a owl:Class ;
     rdfs:label "principal" ;
+    rdfs:subClassOf e:Party ;
     rdfs:comment "A person or a group: someone a seat can answer to and a promise can be owed to. A deployment has no single owner; it has members." .
 
 e:Person a owl:Class ;
     rdfs:label "person" ;
     rdfs:subClassOf e:Principal ;
-    rdfs:comment "A named individual who works in a deployment." .
+    rdfs:comment "A named individual who works in a deployment. People can also move tasks themselves, for example reopening work that turned out not to be done." .
 
 e:Group a owl:Class ;
     rdfs:label "group" ;
     rdfs:subClassOf e:Principal ;
     rdfs:comment "A named set of people, as in a directory (Google Workspace groups, Active Directory groups). A seat can answer to a group instead of one person." .
 
-e:memberOf a owl:ObjectProperty ;
-    rdfs:label "member of" ;
+e:inGroup a owl:ObjectProperty ;
+    rdfs:label "in group" ;
     rdfs:comment "A group this person belongs to." ;
     rdfs:domain e:Person ;
     rdfs:range e:Group .
@@ -66,19 +71,38 @@ e:inDeployment a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( e:Stream e:Seat ) ] ;
     rdfs:range e:Deployment .
 
-# --- Role, seat, holder ----------------------------------------------------
+# --- Roles and seats -----------------------------------------------------------
 
 e:Role a owl:Class ;
     rdfs:label "role" ;
-    rdfs:comment "A kind of responsibility, defined once: what it answers for, what it may decide alone, what it must bring up, and whom it reports to." .
+    rdfs:comment "A kind of responsibility, defined once. The four base roles (lead, stream owner, worker, reviewer) are what every generic rule reads. A team's own role names the base role it is a kind of with e:specializes, the way a team's task state names its category, so the rules apply to it unchanged." .
+
+e:specializes a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "specializes" ;
+    rdfs:comment "The role this role is a kind of, ending in one of the four base roles. Rules treat a seat of a specialized role as a seat of its base role." ;
+    rdfs:domain e:Role ;
+    rdfs:range e:Role .
+
+e:Lead a e:Role ;
+    rdfs:label "lead" ;
+    rdfs:comment "Base role. One seat per deployment. Covers the whole deployment; decides engineering, stream ownership and starting or stopping sessions within budget; brings product, money, outward-facing, credential and irreversible questions to the person or group it answers to." .
+
+e:StreamOwner a e:Role ;
+    rdfs:label "stream owner" ;
+    rdfs:comment "Base role. One seat per stream, long-lived. Reports to the lead seat; hands out the stream's tasks." .
+
+e:Worker a e:Role ;
+    rdfs:label "worker" ;
+    rdfs:comment "Base role. One seat per task, created when the task is handed out and scoped to it; a deployment has many worker seats at the same time. While the task is closed the seat has no holder; if the task reopens, the same seat takes a holder again." .
+
+e:Reviewer a e:Role ;
+    rdfs:label "reviewer" ;
+    rdfs:comment "Base role. One seat per review, scoped to the task under review." .
 
 e:Seat a owl:Class ;
     rdfs:label "seat" ;
-    rdfs:comment "One instance of a role in a deployment, with a concrete scope. A seat outlives its holders. Its promises, decisions and assignments belong to it, not to the holder. A seat and its holder are separate things: the seat must exist (every deployment has its lead seat, every stream its stream owner seat, every assigned task its worker seat), while the holder may be missing. An empty seat is normal and still owns everything it owes and decided; the next holder picks it up from the seat." .
-
-e:Session a owl:Class ;
-    rdfs:label "session" ;
-    rdfs:comment "One running agent session. While it fills a seat it is that seat's holder. It holds at most one seat, so it always knows whose work it is doing; it is never the seat itself." .
+    rdfs:subClassOf e:Party ;
+    rdfs:comment "One instance of a role in a deployment, with a concrete scope. A seat outlives its holders. Its promises, decisions and assignments belong to it, not to the holder. A seat and its holder are separate things: the seat must exist (every deployment has its lead seat, every stream its stream owner seat, every task its worker seat), while the holder may be missing. An empty seat is normal and still owns everything it owes and decided; the next holder picks it up from the seat. How a seat is run (holder mode, whom it reports and answers to) is kept in dated seat settings." .
 
 e:ofRole a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "of role" ;
@@ -86,9 +110,103 @@ e:ofRole a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:domain e:Seat ;
     rdfs:range e:Role .
 
+e:scope a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "has scope" ;
+    rdfs:comment "What a seat covers. A lead seat covers its deployment, a stream owner seat its stream, a worker seat its task, a reviewer seat the task it reviews." ;
+    rdfs:domain e:Seat ;
+    rdfs:range e:Scope .
+
+e:Scope a owl:Class ;
+    rdfs:label "scope" ;
+    rdfs:comment "Something a seat can cover: a deployment, a stream or a task." .
+
+e:Deployment rdfs:subClassOf e:Scope .
+
+e:Stream rdfs:subClassOf e:Scope .
+
+e:Task rdfs:subClassOf e:Scope .
+
+# --- Seat settings: dated records ---------------------------------------------
+
+e:SeatSettings a owl:Class ;
+    rdfs:label "seat settings" ;
+    rdfs:comment "A dated record of how a seat is run: its holder mode, the seat it reports to and the person or group it answers to. Changing any of them adds a new record that replaces the last one, so earlier settings stay on record. A seat's current settings are the record no other record replaces." .
+
+e:forSeat a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "for seat" ;
+    rdfs:comment "The seat these settings are for." ;
+    rdfs:domain e:SeatSettings ;
+    rdfs:range e:Seat .
+
+e:effectiveFrom a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "effective from" ;
+    rdfs:comment "When these settings, or this workflow choice, took effect." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( e:SeatSettings e:WorkflowChoice ) ] ;
+    rdfs:range xsd:dateTime .
+
+e:holderMode a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "has holder mode" ;
+    rdfs:comment "Whether the seat keeps a standing holder or gets one on demand." ;
+    rdfs:domain e:SeatSettings ;
+    rdfs:range e:HolderMode .
+
+e:reportsTo a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "reports to" ;
+    rdfs:comment "The one seat this seat sends its results to. Stream owner seats report to the lead seat; a worker seat reports to the seat that handed out its task." ;
+    rdfs:domain e:SeatSettings ;
+    rdfs:range e:Seat .
+
+e:answersTo a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "answers to" ;
+    rdfs:comment "The person or group the seat brings questions to that it may not decide alone. The lead seat always answers to someone in its deployment." ;
+    rdfs:domain e:SeatSettings ;
+    rdfs:range e:Principal .
+
+e:replaces a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "replaces" ;
+    rdfs:comment "The earlier record this one takes the place of: a decision, seat settings, a workflow choice or a workflow. The earlier record is not changed or removed; it simply no longer stands." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( e:Decision e:SeatSettings e:WorkflowChoice e:Workflow ) ] ;
+    rdfs:range e:Replaceable .
+
+e:Replaceable a owl:Class ;
+    rdfs:label "replaceable record" ;
+    rdfs:comment "A record a later one can replace: a decision, seat settings, a workflow choice or a workflow." .
+
+e:Decision rdfs:subClassOf e:Replaceable .
+
+e:SeatSettings rdfs:subClassOf e:Replaceable .
+
+e:WorkflowChoice rdfs:subClassOf e:Replaceable .
+
+e:Workflow rdfs:subClassOf e:Replaceable .
+
+e:HolderMode a owl:Class ;
+    rdfs:label "holder mode" ;
+    rdfs:comment "Whether a seat keeps a holder between tasks: standing or on demand. A fixed set of two." .
+
+e:Standing a e:HolderMode ;
+    rdfs:label "standing" ;
+    rdfs:comment "The seat keeps a holder between tasks, because a person works with it live. Usually the lead seat, and stream owner seats someone steers live. If the holder stops, the seat needs a new one." .
+
+e:OnDemand a e:HolderMode ;
+    rdfs:label "on demand" ;
+    rdfs:comment "The seat gets a holder only when a task or event needs one. The holder reads the seat's promises and decisions, does the work, records new ones and leaves the seat empty. Tasks wait for the next holder." .
+
+# --- Sessions and holdings ----------------------------------------------------
+
+e:Session a owl:Class ;
+    rdfs:label "session" ;
+    rdfs:comment "One running agent session. While it fills a seat it is that seat's holder. It holds at most one seat at a time, so it always knows whose work it is doing; it is never the seat itself." .
+
+e:stoppedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "stopped at" ;
+    rdfs:comment "When the session stopped, as recorded by the factory: it ended, crashed or became unreachable. A crashed session cannot record its own end, so the factory records this for it. Any holding still open when its session stopped counts as ended at that moment." ;
+    rdfs:domain e:Session ;
+    rdfs:range xsd:dateTime .
+
 e:Holding a owl:Class ;
     rdfs:label "holding" ;
-    rdfs:comment "One session filling one seat for a stretch of time: which seat, which session, when it started and, once over, when and how it ended. The seat's holder is the session of its holding that has not ended. Holdings are only added, never changed or removed, so a seat's full history of holders stays readable: who held it before a handover and who holds it now. A seat has at most one holding open at a time, and a session holds at most one seat at a time. A seat with no open holding is empty, which is normal." .
+    rdfs:comment "One session filling one seat for a stretch of time: which seat, which session, when it started and, once over, when and why it ended. A holding is over at its recorded end, or when its session stopped, whichever comes first; the seat's holder is the session of the holding that is not over. Holdings are only added, never removed, so a seat's full history of holders stays readable. A seat has one holder at a time and a session holds one seat at a time. A seat with no holder is empty, which is normal." .
 
 e:ofSeat a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "of seat" ;
@@ -110,71 +228,55 @@ e:startedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
 
 e:endedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
     rdfs:label "ended at" ;
-    rdfs:comment "When the session left the seat. A holding without it is open: its session is the seat's holder now." ;
+    rdfs:comment "When the holding was recorded as over. It may be recorded later by someone else, for example the lead closing the holding of a session that crashed." ;
     rdfs:domain e:Holding ;
     rdfs:range xsd:dateTime .
 
-e:howEnded a owl:DatatypeProperty, owl:FunctionalProperty ;
-    rdfs:label "how ended" ;
-    rdfs:comment "Why the holding ended, in plain words: the work was done, the session stopped, it was handed over." ;
+e:endReason a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "end reason" ;
+    rdfs:comment "Why the holding ended, from a fixed set, so tooling can tell finished work from a stopped session." ;
     rdfs:domain e:Holding ;
-    rdfs:range xsd:string .
+    rdfs:range e:HoldingEnd .
 
-e:scope a owl:ObjectProperty, owl:FunctionalProperty ;
-    rdfs:label "has scope" ;
-    rdfs:comment "What a seat covers. A lead seat covers its deployment, a stream owner seat its stream, a worker seat its task, a reviewer seat the task it reviews." ;
-    rdfs:domain e:Seat ;
-    rdfs:range e:Scope .
+e:endedBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "ended by" ;
+    rdfs:comment "The seat or person that recorded the end, when it was not the holder itself." ;
+    rdfs:domain e:Holding ;
+    rdfs:range e:Party .
 
-e:Scope a owl:Class ;
-    rdfs:label "scope" ;
-    rdfs:comment "Something a seat can cover: a deployment, a stream or a task." .
+e:HoldingEnd a owl:Class ;
+    rdfs:label "holding end" ;
+    rdfs:comment "Why a holding ended. A fixed set." .
 
-e:Deployment rdfs:subClassOf e:Scope .
+e:WorkDone a e:HoldingEnd ;
+    rdfs:label "work done" ;
+    rdfs:comment "The holder finished what it took the seat for and left it." .
 
-e:Stream rdfs:subClassOf e:Scope .
+e:HandedOver a e:HoldingEnd ;
+    rdfs:label "handed over" ;
+    rdfs:comment "The holder left the seat for another session to take over." .
 
-e:Task rdfs:subClassOf e:Scope .
+e:SessionStopped a e:HoldingEnd ;
+    rdfs:label "session stopped" ;
+    rdfs:comment "The session stopped while holding the seat: it crashed, was stopped or became unreachable." .
 
-e:reportsTo a owl:ObjectProperty ;
-    rdfs:label "reports to" ;
-    rdfs:comment "The seat this seat sends its results to. Stream owner seats report to the lead seat." ;
-    rdfs:domain e:Seat ;
-    rdfs:range e:Seat .
-
-e:answersTo a owl:ObjectProperty, owl:FunctionalProperty ;
-    rdfs:label "answers to" ;
-    rdfs:comment "The person or group a seat brings questions to that it may not decide alone. The lead seat always answers to someone." ;
-    rdfs:domain e:Seat ;
-    rdfs:range e:Principal .
-
-e:Lead a e:Role ;
-    rdfs:label "lead" ;
-    rdfs:comment "One seat per deployment. Covers the whole deployment; decides engineering, stream ownership and starting or stopping sessions within budget; brings product, money, outward-facing, credential and irreversible questions to the person or group it answers to." .
-
-e:StreamOwner a e:Role ;
-    rdfs:label "stream owner" ;
-    rdfs:comment "One seat per stream, long-lived. Reports to the lead." .
-
-e:Worker a e:Role ;
-    rdfs:label "worker" ;
-    rdfs:comment "One seat per task; a deployment has many worker seats at the same time. Created when work is handed out, closed when its result comes back." .
-
-e:Reviewer a e:Role ;
-    rdfs:label "reviewer" ;
-    rdfs:comment "One seat per review. Its scope is the task under review." .
-
-# --- What belongs to a seat --------------------------------------------------
+# --- Tasks ---------------------------------------------------------------------
 
 e:Task a owl:Class ;
     rdfs:label "task" ;
-    rdfs:comment "Work handed from one seat to another, in one stream, on behalf of one person. It says what is to be done and when it was handed out, and brings its result back to the seat that handed it out; a handover is a task, not a chat message. Its state is kept as a log of state changes: the current state is the latest change, and every earlier state stays on record. A task can close and later reopen when its work turns out not to be done." .
+    rdfs:comment "Work handed out by one seat, in one stream, on behalf of one person, and done in a worker seat of its own. It says what is to be done and when it was handed out, and brings its result back to the seat that handed it out; a handover is a task, not a chat message. Its state is kept as a chain of state changes, each following the one before; the current state is the last change in the chain. A task can close and later reopen." .
 
 e:inStream a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "in stream" ;
     rdfs:comment "The stream a task belongs to." ;
     rdfs:domain e:Task ;
     rdfs:range e:Stream .
+
+e:statement a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "statement" ;
+    rdfs:comment "What a task asks for, what a promise commits to, or what a decision decided, in plain words." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( e:Task e:Promise e:Decision ) ] ;
+    rdfs:range xsd:string .
 
 e:handedOutAt a owl:DatatypeProperty, owl:FunctionalProperty ;
     rdfs:label "handed out at" ;
@@ -196,21 +298,27 @@ e:handedOutBy a owl:ObjectProperty, owl:FunctionalProperty ;
 
 e:assignedTo a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "assigned to" ;
-    rdfs:comment "The seat that does the task. Usually a worker seat, created for this task." ;
+    rdfs:comment "The worker seat that does the task: always a worker seat (or a seat of a role that specializes worker) scoped to this task." ;
     rdfs:domain e:Task ;
     rdfs:range e:Seat .
 
+e:followsWorkflow a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "follows workflow" ;
+    rdfs:comment "The workflow this task follows, fixed when it is handed out: the one chosen for its stream at that time, or else its deployment's. The task's whole history is read against this workflow, so a later change of board does not rewrite the past." ;
+    rdfs:domain e:Task ;
+    rdfs:range e:Workflow .
+
+# --- Promises and decisions ----------------------------------------------------
+
 e:Promise a owl:Class ;
     rdfs:label "promise" ;
-    rdfs:comment "Something a seat has committed to deliver to someone: an answer, a result, a plan. It says what is owed, to whom, since when, and, when it applies, which task it is about. A promise is open until it is closed. Records are only added, never changed: closing a promise adds when and how it closed, so its history stays readable." .
+    rdfs:comment "Something a seat has committed to deliver to someone: an answer, a result, a plan. It says what is owed, to whom, since when, and, when it applies, which task it is about. A promise is open until it is closed. Closing adds when and how it closed (kept or withdrawn); nothing else about it changes." .
 
-e:Party a owl:Class ;
-    rdfs:label "party" ;
-    rdfs:comment "Someone a promise can be owed to: a person, a group, or a seat." .
-
-e:Principal rdfs:subClassOf e:Party .
-
-e:Seat rdfs:subClassOf e:Party .
+e:madeBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "made by" ;
+    rdfs:comment "The seat a promise or decision belongs to; never a session." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( e:Promise e:Decision ) ] ;
+    rdfs:range e:Seat .
 
 e:owedTo a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "owed to" ;
@@ -220,7 +328,7 @@ e:owedTo a owl:ObjectProperty, owl:FunctionalProperty ;
 
 e:aboutTask a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "about task" ;
-    rdfs:comment "The task a promise is about, when there is one: for example the result of a task the seat accepted." ;
+    rdfs:comment "The task a promise is about, when there is one: for example the result of a task the seat handed out." ;
     rdfs:domain e:Promise ;
     rdfs:range e:Task .
 
@@ -236,55 +344,56 @@ e:closedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
     rdfs:domain e:Promise ;
     rdfs:range xsd:dateTime .
 
-e:howClosed a owl:DatatypeProperty, owl:FunctionalProperty ;
-    rdfs:label "how closed" ;
-    rdfs:comment "How the promise closed, in plain words: what was delivered, or why it was withdrawn." ;
+e:closedAs a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "closed as" ;
+    rdfs:comment "How the promise closed: kept or withdrawn." ;
     rdfs:domain e:Promise ;
-    rdfs:range xsd:string .
+    rdfs:range e:PromiseOutcome .
+
+e:PromiseOutcome a owl:Class ;
+    rdfs:label "promise outcome" ;
+    rdfs:comment "How a promise closed. A fixed set of two." .
+
+e:PromiseKept a e:PromiseOutcome ;
+    rdfs:label "kept" ;
+    rdfs:comment "What was promised was delivered." .
+
+e:PromiseWithdrawn a e:PromiseOutcome ;
+    rdfs:label "withdrawn" ;
+    rdfs:comment "The promise was taken back; its note says why." .
 
 e:Decision a owl:Class ;
     rdfs:label "decision" ;
     rdfs:comment "A choice a seat made: what was decided, when and why. A later decision can replace an earlier one; the earlier one stays on record." .
 
-e:statement a owl:DatatypeProperty, owl:FunctionalProperty ;
-    rdfs:label "statement" ;
-    rdfs:comment "What a task asks for, what a promise commits to, or what a decision decided, in plain words." ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( e:Task e:Promise e:Decision ) ] ;
-    rdfs:range xsd:string .
-
-e:replaces a owl:ObjectProperty ;
-    rdfs:label "replaces" ;
-    rdfs:comment "An earlier decision this one replaces. The earlier decision is not changed or removed." ;
-    rdfs:domain e:Decision ;
-    rdfs:range e:Decision .
-
-e:madeBy a owl:ObjectProperty, owl:FunctionalProperty ;
-    rdfs:label "made by" ;
-    rdfs:comment "The seat a promise or decision belongs to; never a session." ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( e:Promise e:Decision ) ] ;
-    rdfs:range e:Seat .
-
-e:decidedAt a owl:DatatypeProperty ;
+e:decidedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
     rdfs:label "decided at" ;
     rdfs:comment "When the decision was made." ;
     rdfs:domain e:Decision ;
     rdfs:range xsd:dateTime .
 
-e:reason a owl:DatatypeProperty ;
+e:reason a owl:DatatypeProperty, owl:FunctionalProperty ;
     rdfs:label "reason" ;
     rdfs:comment "Why the decision was made, in plain words." ;
     rdfs:domain e:Decision ;
     rdfs:range xsd:string .
 
-# --- Task states and workflows ----------------------------------------------
-# The base layer fixes three state categories and the vocabulary for states,
-# transitions and the rules on them. A deployment, or a higher-level ontology
-# for one team, defines its own states and transitions with this vocabulary;
-# generic tooling checks every task against them by reading only these terms.
+e:note a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "note" ;
+    rdfs:comment "Plain words that explain a record: why a state change was made or how far the work got, why a holding ended, how a promise closed." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( e:StateChange e:Holding e:Promise ) ] ;
+    rdfs:range xsd:string .
+
+# --- Task states and workflows -------------------------------------------------
+# The base layer fixes three state categories, the vocabulary for states,
+# transitions and the rules on them, and a default workflow. A deployment, or a
+# higher-level ontology for one team, defines its own states and transitions
+# with this vocabulary; generic tooling checks every task against them by
+# reading only these terms.
 
 e:StateCategory a owl:Class ;
     rdfs:label "state category" ;
-    rdfs:comment "One of three fixed groups every task state belongs to: not started, in progress or closed. Rules that must work for every team read the category, never a team's own state names." .
+    rdfs:comment "One of three fixed groups every task state belongs to: not started, in progress or closed. Rules that must work for every team read the category, never a team's own state names. A fixed set; no others are allowed." .
 
 e:NotStarted a e:StateCategory ;
     rdfs:label "not started" ;
@@ -300,7 +409,7 @@ e:Closed a e:StateCategory ;
 
 e:TaskState a owl:Class ;
     rdfs:label "task state" ;
-    rdfs:comment "A state a task can be in, such as Open, In review or Done; on a kanban board, a column. Each belongs to one category. Deployments and higher-level ontologies define their own." .
+    rdfs:comment "A state a task can be in, such as Backlog, In review or Done; on a kanban board, a column. Each belongs to one category. Deployments and higher-level ontologies define their own." .
 
 e:inCategory a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "in category" ;
@@ -310,7 +419,7 @@ e:inCategory a owl:ObjectProperty, owl:FunctionalProperty ;
 
 e:Workflow a owl:Class ;
     rdfs:label "workflow" ;
-    rdfs:comment "A set of task states and the transitions allowed between them, with the state a new task starts in. A deployment uses one workflow; a stream can use its own instead, like a board with its own columns." .
+    rdfs:comment "A set of task states and the transitions allowed between them, with the state a new task starts in. Once tasks follow a workflow it is not edited: to change a board, define a new workflow that replaces it and choose that one for new tasks. Tasks keep the workflow they started with." .
 
 e:hasState a owl:ObjectProperty ;
     rdfs:label "has state" ;
@@ -330,20 +439,30 @@ e:hasTransition a owl:ObjectProperty ;
     rdfs:domain e:Workflow ;
     rdfs:range e:Transition .
 
-e:usesWorkflow a owl:ObjectProperty, owl:FunctionalProperty ;
-    rdfs:label "uses workflow" ;
-    rdfs:comment "The workflow tasks follow here. A stream's own workflow takes the place of its deployment's." ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( e:Deployment e:Stream ) ] ;
+e:WorkflowChoice a owl:Class ;
+    rdfs:label "workflow choice" ;
+    rdfs:comment "A dated record of which workflow new tasks follow in a deployment or a stream. A stream's choice takes the place of its deployment's. Choosing another workflow adds a new choice that replaces the last; tasks already handed out keep theirs. Every deployment has a choice, often the default workflow." .
+
+e:chosenFor a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "chosen for" ;
+    rdfs:comment "The deployment or stream this workflow choice applies to." ;
+    rdfs:domain e:WorkflowChoice ;
+    rdfs:range e:Scope .
+
+e:chosenWorkflow a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "chosen workflow" ;
+    rdfs:comment "The workflow new tasks follow under this choice." ;
+    rdfs:domain e:WorkflowChoice ;
     rdfs:range e:Workflow .
 
 e:Transition a owl:Class ;
     rdfs:label "transition" ;
-    rdfs:comment "An allowed move of a task from one state to another, with the rules that move must meet. A move no transition allows is not allowed. Reopening is a transition from a closed state back to an open one; a team that never reopens defines none." .
+    rdfs:comment "An allowed move of a task from one state to another, with the rules that move must meet: who may make it and what it requires. A move no transition allows is not allowed. Reopening is a transition from a closed state back to an open one; a team that never reopens defines none. Two transitions may join the same pair of states with different rules; each state change names the one it used." .
 
 e:fromState a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "from state" ;
-    rdfs:comment "The state a transition or state change starts from." ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( e:Transition e:StateChange ) ] ;
+    rdfs:comment "The state a transition starts from." ;
+    rdfs:domain e:Transition ;
     rdfs:range e:TaskState .
 
 e:toState a owl:ObjectProperty, owl:FunctionalProperty ;
@@ -354,9 +473,35 @@ e:toState a owl:ObjectProperty, owl:FunctionalProperty ;
 
 e:allowedFor a owl:ObjectProperty ;
     rdfs:label "allowed for" ;
-    rdfs:comment "A role whose seats may make this move. When a transition names roles, only seats of those roles may make it; when it names none, any seat may." ;
+    rdfs:comment "A role whose seats may make this move, including seats of roles that specialize it. When a transition names roles, the seat making the change must have one of them." ;
     rdfs:domain e:Transition ;
     rdfs:range e:Role .
+
+e:allowedActor a owl:ObjectProperty ;
+    rdfs:label "allowed actor" ;
+    rdfs:comment "Who, relative to the task, may make this move: the task's own worker seat, the seat that handed it out, the task's reviewer seat, or the person it is for. When a transition names actors, whoever makes the change must be one of them. Roles and actors both apply when both are named." ;
+    rdfs:domain e:Transition ;
+    rdfs:range e:Actor .
+
+e:Actor a owl:Class ;
+    rdfs:label "actor" ;
+    rdfs:comment "A party described relative to a task, so one transition can say \"only this task's worker\" for every task. A fixed set." .
+
+e:AssignedWorker a e:Actor ;
+    rdfs:label "assigned worker" ;
+    rdfs:comment "The worker seat the task is assigned to." .
+
+e:HandingOutSeat a e:Actor ;
+    rdfs:label "handing-out seat" ;
+    rdfs:comment "The seat that handed out the task." .
+
+e:TaskReviewer a e:Actor ;
+    rdfs:label "task reviewer" ;
+    rdfs:comment "A reviewer seat scoped to the task." .
+
+e:OnBehalfPerson a e:Actor ;
+    rdfs:label "person on whose behalf" ;
+    rdfs:comment "The person the task is being done for." .
 
 e:requires a owl:ObjectProperty ;
     rdfs:label "requires" ;
@@ -366,11 +511,11 @@ e:requires a owl:ObjectProperty ;
 
 e:Requirement a owl:Class ;
     rdfs:label "requirement" ;
-    rdfs:comment "A condition a state change must meet to go through a transition. This layer defines a few that generic tooling enforces. A higher-level ontology adds its own as new individuals of this class, each with a SHACL shape that targets state changes through transitions requiring it; tooling runs those shapes the same way." .
+    rdfs:comment "A condition a state change must meet to go through a transition. This layer defines a few that generic tooling enforces. A higher-level ontology adds its own as new individuals of this class, each with a SHACL shape that targets state changes and finds the transition each one used through e:viaTransition; tooling runs those shapes the same way. A requirement without a shape is not enforced." .
 
 e:NoteRequired a e:Requirement ;
     rdfs:label "note required" ;
-    rdfs:comment "The state change must carry a note, for example why a task is being reopened or dropped." .
+    rdfs:comment "The state change must carry a note, for example why a task is being reopened or dropped, or how far the work got." .
 
 e:ResultRequired a e:Requirement ;
     rdfs:label "result required" ;
@@ -378,17 +523,29 @@ e:ResultRequired a e:Requirement ;
 
 e:ReviewRequired a e:Requirement ;
     rdfs:label "review required" ;
-    rdfs:comment "The task must have a reviewer seat before the change is made." .
+    rdfs:comment "The task must have a reviewer seat." .
 
 e:StateChange a owl:Class ;
     rdfs:label "state change" ;
-    rdfs:comment "One move of one task from a state to another: when, by which seat, and with an optional note and result. State changes are only added, never changed or removed; the task's current state is the target of its latest change. The first change of a task has no from-state and leads to its workflow's initial state. The note is the minimum a replacement holder needs to see how far the work got; richer progress records, comments and threads belong in a higher-level ontology." .
+    rdfs:comment "One move of one task into a state: which transition it used, which change it follows, when, by whom, and an optional note and result. A task's changes form one chain: the first follows nothing and leads to the workflow's initial state; each later one follows exactly one earlier change and names its transition; no two changes follow the same one. The current state is that of the change nothing follows. Changes are only added. The note is the minimum a replacement holder needs to see how far the work got; richer progress records, comments and threads belong in a higher-level ontology." .
 
 e:ofTask a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "of task" ;
     rdfs:comment "The task this state change moves." ;
     rdfs:domain e:StateChange ;
     rdfs:range e:Task .
+
+e:follows a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "follows" ;
+    rdfs:comment "The change right before this one in the task's chain. The order of changes comes from this link, not from timestamps." ;
+    rdfs:domain e:StateChange ;
+    rdfs:range e:StateChange .
+
+e:viaTransition a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "via transition" ;
+    rdfs:comment "The transition this change used. Every change but a task's first names one." ;
+    rdfs:domain e:StateChange ;
+    rdfs:range e:Transition .
 
 e:changedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
     rdfs:label "changed at" ;
@@ -398,15 +555,9 @@ e:changedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
 
 e:changedBy a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "changed by" ;
-    rdfs:comment "The seat that made the state change; never a session." ;
+    rdfs:comment "Who made the state change: a seat, never a session, or a person acting directly." ;
     rdfs:domain e:StateChange ;
-    rdfs:range e:Seat .
-
-e:note a owl:DatatypeProperty, owl:FunctionalProperty ;
-    rdfs:label "note" ;
-    rdfs:comment "Why the change was made, or how far the work got, in plain words." ;
-    rdfs:domain e:StateChange ;
-    rdfs:range xsd:string .
+    rdfs:range e:Party .
 
 e:result a owl:DatatypeProperty, owl:FunctionalProperty ;
     rdfs:label "result" ;
@@ -414,16 +565,16 @@ e:result a owl:DatatypeProperty, owl:FunctionalProperty ;
     rdfs:domain e:StateChange ;
     rdfs:range xsd:string .
 
-# The default workflow, for deployments that don't define their own.
+# The default workflow. A deployment that has no board of its own chooses this one.
 e:DefaultWorkflow a e:Workflow ;
     rdfs:label "default workflow" ;
-    rdfs:comment "Open, working, then delivered or withdrawn. A delivered task can reopen with a note." ;
-    e:hasState e:Open, e:Working, e:Delivered, e:Withdrawn ;
-    e:initialState e:Open ;
-    e:hasTransition e:StartWork, e:Deliver, e:WithdrawOpen, e:WithdrawWorking, e:Reopen .
+    rdfs:comment "Queued, working, then delivered or withdrawn. The worker can record checkpoints while working. A delivered task can reopen with a note." ;
+    e:hasState e:Queued, e:Working, e:Delivered, e:Withdrawn ;
+    e:initialState e:Queued ;
+    e:hasTransition e:StartWork, e:Checkpoint, e:Deliver, e:WithdrawQueued, e:WithdrawWorking, e:Reopen .
 
-e:Open a e:TaskState ;
-    rdfs:label "open" ;
+e:Queued a e:TaskState ;
+    rdfs:label "queued" ;
     rdfs:comment "Handed out; nobody has started." ;
     e:inCategory e:NotStarted .
 
@@ -444,65 +595,66 @@ e:Withdrawn a e:TaskState ;
 
 e:StartWork a e:Transition ;
     rdfs:label "start work" ;
-    e:fromState e:Open ;
+    rdfs:comment "The task's worker picks it up." ;
+    e:fromState e:Queued ;
     e:toState e:Working ;
-    e:allowedFor e:Worker .
+    e:allowedActor e:AssignedWorker .
+
+e:Checkpoint a e:Transition ;
+    rdfs:label "checkpoint" ;
+    rdfs:comment "The worker records how far it got, staying in the same state, so a replacement worker can pick up from there." ;
+    e:fromState e:Working ;
+    e:toState e:Working ;
+    e:allowedActor e:AssignedWorker ;
+    e:requires e:NoteRequired .
 
 e:Deliver a e:Transition ;
     rdfs:label "deliver" ;
+    rdfs:comment "The worker hands back the result." ;
     e:fromState e:Working ;
     e:toState e:Delivered ;
-    e:allowedFor e:Worker ;
+    e:allowedActor e:AssignedWorker ;
     e:requires e:ResultRequired .
 
-e:WithdrawOpen a e:Transition ;
+e:WithdrawQueued a e:Transition ;
     rdfs:label "withdraw before work starts" ;
-    e:fromState e:Open ;
+    rdfs:comment "The seat that handed the task out drops it before anyone started." ;
+    e:fromState e:Queued ;
     e:toState e:Withdrawn ;
+    e:allowedActor e:HandingOutSeat ;
     e:requires e:NoteRequired .
 
 e:WithdrawWorking a e:Transition ;
     rdfs:label "withdraw during work" ;
+    rdfs:comment "The seat that handed the task out drops it while it is being worked on." ;
     e:fromState e:Working ;
     e:toState e:Withdrawn ;
+    e:allowedActor e:HandingOutSeat ;
     e:requires e:NoteRequired .
 
 e:Reopen a e:Transition ;
     rdfs:label "reopen" ;
-    rdfs:comment "The delivered work turned out not to be done." ;
+    rdfs:comment "The delivered work turned out not to be done. The seat that handed it out, or the person it is for, sends it back to work." ;
     e:fromState e:Delivered ;
     e:toState e:Working ;
+    e:allowedActor e:HandingOutSeat, e:OnBehalfPerson ;
     e:requires e:NoteRequired .
 
-# --- Holders: standing or on demand ----------------------------------------
-
-e:HolderMode a owl:Class ;
-    rdfs:label "holder mode" ;
-    rdfs:comment "Whether a seat keeps a holder between tasks: standing or on demand." .
-
-e:Standing a e:HolderMode ;
-    rdfs:label "standing" ;
-    rdfs:comment "The seat keeps a holder between tasks, because a person works with it live. Usually the lead seat, and stream owner seats someone steers live." .
-
-e:OnDemand a e:HolderMode ;
-    rdfs:label "on demand" ;
-    rdfs:comment "The seat gets a holder only when a task or event needs one. The holder reads the seat's promises and decisions, does the work, records new ones and leaves the seat empty. Tasks wait for the next holder." .
-
-e:holderMode a owl:ObjectProperty, owl:FunctionalProperty ;
-    rdfs:label "has holder mode" ;
-    rdfs:comment "Whether this seat keeps a standing holder or gets one on demand." ;
-    rdfs:domain e:Seat ;
-    rdfs:range e:HolderMode .
-
-# --- Cardinalities and disjointness ---------------------------------------
-# "At most one" is stated by functional properties above (a seat has at most
-# one scope, role and principal it answers to; a holding has one seat and one
-# session). "Exactly one", "at least one" and the counting rules across things
-# live in shapes.ttl, where the check enforces them.
+# --- Cardinalities, disjointness and fixed sets --------------------------------
+# "At most one" is stated by functional properties above. "Exactly one",
+# "at least one" and the rules across things live in shapes.ttl, where the
+# check enforces them.
 
 # Nothing is two of these at once: a session used where a seat belongs is a
 # contradiction, not a seat.
 [  ]
 
 a owl:AllDisjointClasses ;
-    owl:members ( e:Deployment e:Person e:Group e:Stream e:Role e:Seat e:Session e:Task e:Promise e:Decision e:Holding e:HolderMode e:StateCategory e:TaskState e:Workflow e:Transition e:Requirement e:StateChange ) .
+    owl:members ( e:Deployment e:Principal e:Stream e:Role e:Seat e:SeatSettings e:Session e:Holding e:HoldingEnd e:Task e:Promise e:PromiseOutcome e:Decision e:HolderMode e:StateCategory e:TaskState e:Workflow e:WorkflowChoice e:Transition e:Actor e:Requirement e:StateChange ) .
+
+[  ] a owl:AllDisjointClasses ;
+    owl:members ( e:Person e:Group ) .
+
+# Each fixed set's members are different things. Erden does not reason over
+# owl:AllDifferent yet, so this is not stated here; the shapes' "at most one"
+# checks catch the data mistakes that would otherwise make two of them the same.

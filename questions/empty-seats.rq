@@ -1,18 +1,22 @@
 # @ask     Which seats have no holder right now and may still need one?
 # @expect  rows == 2
-# @from    A seat with no open holding is empty, which is normal; a worker seat whose task is closed is done, not waiting.
+# @from    A seat whose holding ended, or whose holder's session stopped, is empty, which is normal; a seat scoped to a task that is closed is done, not waiting.
 PREFIX e: <https://erden.sh/o/erden-sh/factory#>
 SELECT ?seat
 WHERE {
     ?seat a e:Seat .
-    FILTER NOT EXISTS { ?h e:ofSeat ?seat .
-        FILTER NOT EXISTS { ?h e:endedAt ?end } }
     FILTER NOT EXISTS {
-        ?seat e:ofRole e:Worker ; e:scope ?task .
+        ?h e:ofSeat ?seat ; e:bySession ?session .
+        FILTER NOT EXISTS { ?h e:endedAt ?ended }
+        FILTER NOT EXISTS { ?session e:stoppedAt ?stopped }
+    }
+    FILTER NOT EXISTS {
+        ?seat e:scope ?task .
 
-        ?c e:ofTask ?task ; e:toState ?state ; e:changedAt ?at .
-        FILTER NOT EXISTS { ?later e:ofTask ?task ; e:changedAt ?laterAt .
-            FILTER(?laterAt > ?at) }
-        ?state e:inCategory e:Closed
+        ?task a e:Task .
+
+        ?c e:ofTask ?task ; e:toState ?state .
+        FILTER NOT EXISTS { ?next e:follows ?c }
+        ?state e:inCategory e:Closed .
     }
 }

@@ -1,12 +1,14 @@
 # @ask     Which standing seats have no holder right now?
 # @expect  rows == 0
-# @from    A standing seat should be refilled when its holder stops; an empty one needs a new holder.
+# @from    A standing seat whose holder stopped needs a new holder; the lead seat was refilled after its session crashed.
 PREFIX e: <https://erden.sh/o/erden-sh/factory#>
 SELECT ?seat
 WHERE {
-    ?seat e:holderMode e:Standing .
+    ?settings e:forSeat ?seat .
+    FILTER NOT EXISTS { ?newer e:replaces ?settings } ?settings e:holderMode e:Standing .
     FILTER NOT EXISTS {
-        ?h e:ofSeat ?seat .
-        FILTER NOT EXISTS { ?h e:endedAt ?end }
+        ?h e:ofSeat ?seat ; e:bySession ?session .
+        FILTER NOT EXISTS { ?h e:endedAt ?ended }
+        FILTER NOT EXISTS { ?session e:stoppedAt ?stopped }
     }
 }

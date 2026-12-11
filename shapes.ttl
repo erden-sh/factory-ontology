@@ -3,7 +3,15 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix sx: <https://erden.sh/o/erden/shapes#> .
 
-# Cardinalities the check enforces on factory data.
+# Shapes for the factory ontology. Plain shapes say what each thing must have;
+# SPARQL rules check what spans several things. Every SPARQL rule carries a
+# self-test: a small sample of bad data it must catch before the check counts
+# it. Rules read base roles through e:specializes and task states through
+# their category, so they hold for any team's own roles and workflows.
+
+e:Prefixes sh:declare [ sh:prefix "e" ; sh:namespace "https://erden.sh/o/erden-sh/factory#"^^xsd:anyURI ] .
+
+# --- What each thing must have ----------------------------------------------
 
 e:DeploymentShape a sh:NodeShape ;
     sh:targetClass e:Deployment ;
@@ -13,26 +21,60 @@ e:StreamShape a sh:NodeShape ;
     sh:targetClass e:Stream ;
     sh:property [ sh:path e:inDeployment ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Deployment ] .
 
-# A seat must exist and must have exactly one scope; its holder may be
-# missing (a seat need not have an open holding). An empty seat is normal.
+e:RoleShape a sh:NodeShape ;
+    sh:targetClass e:Role ;
+    sx:selftestFixture """t:r a e:Role ; e:specializes t:a, t:b . t:a a e:Role . t:b a e:Role .""" ;
+    sh:property [ sh:path e:specializes ; sh:maxCount 1 ; sh:class e:Role ] .
+
+# A seat must exist and have exactly one role and scope; its holder may be
+# missing. An empty seat is normal.
 e:SeatShape a sh:NodeShape ;
     sh:targetClass e:Seat ;
-    sh:property [ sh:path e:reportsTo ; sh:class e:Seat ] ;
     sh:property [ sh:path e:ofRole ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Role ], [
         sh:path e:scope ;
         sh:minCount 1 ;
         sh:maxCount 1 ;
         sh:class e:Scope
-    ], [
-        sh:path e:inDeployment ;
+    ], [ sh:path e:inDeployment ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Deployment ] .
+
+e:SeatSettingsShape a sh:NodeShape ;
+    sh:targetClass e:SeatSettings ;
+    sh:property [ sh:path e:forSeat ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Seat ], [
+        sh:path e:effectiveFrom ;
         sh:minCount 1 ;
         sh:maxCount 1 ;
-        sh:class e:Deployment
-    ], [ sh:path e:holderMode ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:HolderMode ], [
-        sh:path e:answersTo ;
+        sh:datatype xsd:dateTime
+    ], [ sh:path e:holderMode ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( e:Standing e:OnDemand ) ], [
+        sh:path e:reportsTo ;
         sh:maxCount 1 ;
-        sh:class e:Principal
+        sh:class e:Seat
+    ], [ sh:path e:answersTo ; sh:maxCount 1 ; sh:class e:Principal ], [
+        sh:path e:replaces ;
+        sh:maxCount 1 ;
+        sh:class e:SeatSettings
     ] .
+
+e:SessionShape a sh:NodeShape ;
+    sh:targetClass e:Session ;
+    sx:selftestFixture """t:s a e:Session ; e:stoppedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>, "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:property [ sh:path e:stoppedAt ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] .
+
+e:HoldingShape a sh:NodeShape ;
+    sh:targetClass e:Holding ;
+    sh:property [ sh:path e:ofSeat ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Seat ], [
+        sh:path e:bySession ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class e:Session
+    ], [ sh:path e:startedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ], [
+        sh:path e:endedAt ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime
+    ], [ sh:path e:endReason ; sh:maxCount 1 ; sh:in ( e:WorkDone e:HandedOver e:SessionStopped ) ], [
+        sh:path e:endedBy ;
+        sh:maxCount 1 ;
+        sh:class e:Party
+    ], [ sh:path e:note ; sh:maxCount 1 ; sh:datatype xsd:string ] .
 
 e:TaskShape a sh:NodeShape ;
     sh:targetClass e:Task ;
@@ -51,7 +93,7 @@ e:TaskShape a sh:NodeShape ;
         sh:minCount 1 ;
         sh:maxCount 1 ;
         sh:class e:Seat
-    ] .
+    ], [ sh:path e:followsWorkflow ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Workflow ] .
 
 e:PromiseShape a sh:NodeShape ;
     sh:targetClass e:Promise ;
@@ -69,69 +111,128 @@ e:PromiseShape a sh:NodeShape ;
         sh:path e:closedAt ;
         sh:maxCount 1 ;
         sh:datatype xsd:dateTime
-    ], [ sh:path e:howClosed ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+    ], [ sh:path e:closedAs ; sh:maxCount 1 ; sh:in ( e:PromiseKept e:PromiseWithdrawn ) ], [
+        sh:path e:note ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string
+    ] .
 
 e:DecisionShape a sh:NodeShape ;
     sh:targetClass e:Decision ;
     sh:property [ sh:path e:madeBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Seat ], [
-        sh:path e:decidedAt ;
-        sh:minCount 1 ;
-        sh:maxCount 1 ;
-        sh:datatype xsd:dateTime
-    ], [ sh:path e:reason ; sh:minCount 1 ; sh:datatype xsd:string ], [
         sh:path e:statement ;
         sh:minCount 1 ;
         sh:maxCount 1 ;
         sh:datatype xsd:string
-    ], [ sh:path e:replaces ; sh:class e:Decision ] .
-# Counting rules across things. Each has a self-test: a small sample of bad
-# data the rule must catch before the check counts it.
+    ], [ sh:path e:decidedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ], [
+        sh:path e:reason ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string
+    ], [ sh:path e:replaces ; sh:maxCount 1 ; sh:class e:Decision ] .
 
-e:Prefixes sh:declare [ sh:prefix "e" ; sh:namespace "https://erden.sh/o/erden-sh/factory#"^^xsd:anyURI ] .
+# The three categories are a closed set.
+e:TaskStateShape a sh:NodeShape ;
+    sh:targetClass e:TaskState ;
+    sh:property [ sh:path e:inCategory ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( e:NotStarted e:InProgress e:Closed ) ] .
+
+e:WorkflowShape a sh:NodeShape ;
+    sh:targetClass e:Workflow ;
+    sh:property [ sh:path e:hasState ; sh:minCount 1 ; sh:class e:TaskState ], [
+        sh:path e:initialState ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class e:TaskState
+    ], [ sh:path e:hasTransition ; sh:class e:Transition ], [ sh:path e:replaces ; sh:maxCount 1 ; sh:class e:Workflow ] .
+
+e:WorkflowChoiceShape a sh:NodeShape ;
+    sh:targetClass e:WorkflowChoice ;
+    sh:property [
+        sh:path e:chosenFor ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:or ( [ sh:class e:Deployment ] [ sh:class e:Stream ] )
+    ], [ sh:path e:chosenWorkflow ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Workflow ], [
+        sh:path e:effectiveFrom ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime
+    ], [ sh:path e:replaces ; sh:maxCount 1 ; sh:class e:WorkflowChoice ] .
+
+e:TransitionShape a sh:NodeShape ;
+    sh:targetClass e:Transition ;
+    sh:property [ sh:path e:fromState ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:TaskState ], [
+        sh:path e:toState ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class e:TaskState
+    ], [ sh:path e:allowedFor ; sh:class e:Role ], [
+        sh:path e:allowedActor ;
+        sh:in ( e:AssignedWorker e:HandingOutSeat e:TaskReviewer e:OnBehalfPerson )
+    ], [ sh:path e:requires ; sh:class e:Requirement ] .
+
+e:StateChangeShape a sh:NodeShape ;
+    sh:targetClass e:StateChange ;
+    sh:property [ sh:path e:ofTask ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Task ], [
+        sh:path e:toState ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class e:TaskState
+    ], [ sh:path e:follows ; sh:maxCount 1 ; sh:class e:StateChange ], [
+        sh:path e:viaTransition ;
+        sh:maxCount 1 ;
+        sh:class e:Transition
+    ], [ sh:path e:changedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ], [
+        sh:path e:changedBy ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class e:Party
+    ], [ sh:path e:note ; sh:maxCount 1 ; sh:datatype xsd:string ], [
+        sh:path e:result ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string
+    ] .
+
+# --- Seats: counts, scopes and agreement ------------------------------------
 
 e:OneLeadSeatPerDeployment a sh:NodeShape ;
     sh:targetClass e:Deployment ;
-    sx:selftestFixture """t:d a e:Deployment .
-        t:a a e:Seat ; e:ofRole e:Lead ; e:scope t:d .
-        t:b a e:Seat ; e:ofRole e:Lead ; e:scope t:d .""" ;
+    sx:selftestFixture """t:x a e:Deployment . t:a a e:Seat ; e:ofRole e:Lead ; e:scope t:x . t:b a e:Seat ; e:ofRole e:Lead ; e:scope t:x .""" ;
     sh:sparql [
         sh:message "This deployment has more than one lead seat." ;
         sh:prefixes e:Prefixes ;
-        sh:select """SELECT $this WHERE {
-            ?a e:ofRole e:Lead ; e:scope $this .
-            ?b e:ofRole e:Lead ; e:scope $this .
-            FILTER (STR(?a) < STR(?b)) }"""
+        sh:select """SELECT DISTINCT $this WHERE {
+            ?a e:ofRole/e:specializes* e:Lead ; e:scope $this .
+            ?b e:ofRole/e:specializes* e:Lead ; e:scope $this .
+            FILTER (!sameTerm(?a, ?b))
+        }"""
     ] .
 
 e:OneStreamOwnerSeatPerStream a sh:NodeShape ;
     sh:targetClass e:Stream ;
-    sx:selftestFixture """t:s a e:Stream .
-        t:a a e:Seat ; e:ofRole e:StreamOwner ; e:scope t:s .
-        t:b a e:Seat ; e:ofRole e:StreamOwner ; e:scope t:s .""" ;
+    sx:selftestFixture """t:x a e:Stream . t:a a e:Seat ; e:ofRole e:StreamOwner ; e:scope t:x . t:b a e:Seat ; e:ofRole e:StreamOwner ; e:scope t:x .""" ;
     sh:sparql [
         sh:message "This stream has more than one stream owner seat." ;
         sh:prefixes e:Prefixes ;
-        sh:select """SELECT $this WHERE {
-            ?a e:ofRole e:StreamOwner ; e:scope $this .
-            ?b e:ofRole e:StreamOwner ; e:scope $this .
-            FILTER (STR(?a) < STR(?b)) }"""
+        sh:select """SELECT DISTINCT $this WHERE {
+            ?a e:ofRole/e:specializes* e:StreamOwner ; e:scope $this .
+            ?b e:ofRole/e:specializes* e:StreamOwner ; e:scope $this .
+            FILTER (!sameTerm(?a, ?b))
+        }"""
     ] .
 
 e:OneWorkerSeatPerTask a sh:NodeShape ;
     sh:targetClass e:Task ;
-    sx:selftestFixture """t:k a e:Task .
-        t:a a e:Seat ; e:ofRole e:Worker ; e:scope t:k .
-        t:b a e:Seat ; e:ofRole e:Worker ; e:scope t:k .""" ;
+    sx:selftestFixture """t:x a e:Task . t:a a e:Seat ; e:ofRole e:Worker ; e:scope t:x . t:b a e:Seat ; e:ofRole e:Worker ; e:scope t:x .""" ;
     sh:sparql [
         sh:message "This task has more than one worker seat." ;
         sh:prefixes e:Prefixes ;
-        sh:select """SELECT $this WHERE {
-            ?a e:ofRole e:Worker ; e:scope $this .
-            ?b e:ofRole e:Worker ; e:scope $this .
-            FILTER (STR(?a) < STR(?b)) }"""
+        sh:select """SELECT DISTINCT $this WHERE {
+            ?a e:ofRole/e:specializes* e:Worker ; e:scope $this .
+            ?b e:ofRole/e:specializes* e:Worker ; e:scope $this .
+            FILTER (!sameTerm(?a, ?b))
+        }"""
     ] .
-
-# "At least one": the seat must exist even when nobody holds it.
 
 e:LeadSeatExists a sh:NodeShape ;
     sh:targetClass e:Deployment ;
@@ -139,7 +240,7 @@ e:LeadSeatExists a sh:NodeShape ;
     sh:sparql [
         sh:message "This deployment has no lead seat. The seat must exist even when it has no holder." ;
         sh:prefixes e:Prefixes ;
-        sh:select """SELECT $this WHERE { FILTER NOT EXISTS { ?seat e:ofRole e:Lead ; e:scope $this } }"""
+        sh:select """SELECT $this WHERE { FILTER NOT EXISTS { ?seat e:ofRole/e:specializes* e:Lead ; e:scope $this } }"""
     ] .
 
 e:StreamOwnerSeatExists a sh:NodeShape ;
@@ -148,7 +249,7 @@ e:StreamOwnerSeatExists a sh:NodeShape ;
     sh:sparql [
         sh:message "This stream has no stream owner seat. The seat must exist even when it has no holder." ;
         sh:prefixes e:Prefixes ;
-        sh:select """SELECT $this WHERE { FILTER NOT EXISTS { ?seat e:ofRole e:StreamOwner ; e:scope $this } }"""
+        sh:select """SELECT $this WHERE { FILTER NOT EXISTS { ?seat e:ofRole/e:specializes* e:StreamOwner ; e:scope $this } }"""
     ] .
 
 e:AssignedToItsWorkerSeat a sh:NodeShape ;
@@ -157,12 +258,11 @@ e:AssignedToItsWorkerSeat a sh:NodeShape ;
     sh:sparql [
         sh:message "This task is not assigned to a worker seat scoped to it." ;
         sh:prefixes e:Prefixes ;
-        sh:select """SELECT $this WHERE { $this e:assignedTo ?seat . FILTER NOT EXISTS { ?seat e:ofRole e:Worker ; e:scope $this } }"""
+        sh:select """SELECT $this WHERE { $this e:assignedTo ?seat . FILTER NOT EXISTS { ?seat e:ofRole/e:specializes* e:Worker ; e:scope $this } }"""
     ] .
 
-# Role and scope agree: a lead seat covers a deployment, a stream owner seat a
-# stream, worker and reviewer seats a task.
-
+# A lead seat covers a deployment, a stream owner seat a stream, worker and
+# reviewer seats a task.
 e:ScopeFitsRole a sh:NodeShape ;
     sh:targetClass e:Seat ;
     sx:selftestFixture """t:s a e:Stream . t:seat a e:Seat ; e:ofRole e:Lead ; e:scope t:s .""" ;
@@ -170,7 +270,7 @@ e:ScopeFitsRole a sh:NodeShape ;
         sh:message "This seat's scope is the wrong kind of thing for its role." ;
         sh:prefixes e:Prefixes ;
         sh:select """SELECT $this WHERE {
-            $this e:ofRole ?role ; e:scope ?scope .
+            $this e:ofRole/e:specializes* ?role ; e:scope ?scope .
             FILTER (
                 (?role = e:Lead && NOT EXISTS { ?scope a e:Deployment }) ||
                 (?role = e:StreamOwner && NOT EXISTS { ?scope a e:Stream }) ||
@@ -179,7 +279,16 @@ e:ScopeFitsRole a sh:NodeShape ;
         }"""
     ] .
 
-# Facts stated twice must agree.
+e:RoleReachesABaseRole a sh:NodeShape ;
+    sh:targetClass e:Role ;
+    sx:selftestFixture """t:r a e:Role .""" ;
+    sh:sparql [
+        sh:message "This role is not one of the four base roles and does not specialize one." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            FILTER NOT EXISTS { $this e:specializes* ?base . FILTER (?base IN (e:Lead, e:StreamOwner, e:Worker, e:Reviewer)) }
+        }"""
+    ] .
 
 e:SeatDeploymentFitsScope a sh:NodeShape ;
     sh:targetClass e:Seat ;
@@ -198,178 +307,123 @@ e:SeatDeploymentFitsScope a sh:NodeShape ;
         }"""
     ] .
 
-e:ResultGoesToReportingSeat a sh:NodeShape ;
-    sh:targetClass e:Task ;
-    sx:selftestFixture """t:k a e:Task ; e:handedOutBy t:a ; e:assignedTo t:w . t:w a e:Seat ; e:reportsTo t:b .""" ;
+# --- Seat settings: dated records -------------------------------------------
+
+e:SeatHasCurrentSettings a sh:NodeShape ;
+    sh:targetClass e:Seat ;
+    sx:selftestFixture """t:seat a e:Seat .""" ;
     sh:sparql [
-        sh:message "The seat that handed out this task is not the seat its worker reports to." ;
+        sh:message "This seat has no current settings." ;
         sh:prefixes e:Prefixes ;
-        sh:select """SELECT $this WHERE { $this e:handedOutBy ?from ; e:assignedTo ?seat . ?seat e:reportsTo ?to . FILTER (?to != ?from) }"""
-    ] .
-# A promise closes after it opens, and a closed promise says how it closed.
-e:PromiseClosesAfterItOpens a sh:NodeShape ;
-    sh:targetClass e:Promise ;
-    sx:selftestFixture """t:p a e:Promise ; e:openedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:closedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:howClosed "x" .""" ;
-    sh:sparql [
-        sh:message "This promise closed before it opened." ;
-        sh:prefixes e:Prefixes ;
-        sh:select """SELECT $this WHERE { $this e:openedAt ?opened ; e:closedAt ?closed . FILTER (?closed < ?opened) }"""
+        sh:select """SELECT $this WHERE { FILTER NOT EXISTS { ?ss e:forSeat $this . FILTER NOT EXISTS { ?newer e:replaces ?ss } } }"""
     ] .
 
-e:ClosedPromiseSaysHow a sh:NodeShape ;
-    sh:targetClass e:Promise ;
-    sx:selftestFixture """t:p a e:Promise ; e:closedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+e:OneCurrentSettingsPerSeat a sh:NodeShape ;
+    sh:targetClass e:Seat ;
+    sx:selftestFixture """t:seat a e:Seat . t:a a e:SeatSettings ; e:forSeat t:seat . t:b a e:SeatSettings ; e:forSeat t:seat .""" ;
     sh:sparql [
-        sh:message "This promise is closed but doesn't say how it closed." ;
+        sh:message "This seat has more than one current settings record; a new one must replace the last." ;
         sh:prefixes e:Prefixes ;
-        sh:select """SELECT $this WHERE { $this e:closedAt ?closed . FILTER NOT EXISTS { $this e:howClosed ?how } }"""
+        sh:select """SELECT DISTINCT $this WHERE {
+            ?a e:forSeat $this . FILTER NOT EXISTS { ?na e:replaces ?a }
+            ?b e:forSeat $this . FILTER NOT EXISTS { ?nb e:replaces ?b }
+            FILTER (!sameTerm(?a, ?b))
+        }"""
     ] .
 
-# A decision replaces only an earlier decision, never itself.
-e:ReplacesAnEarlierDecision a sh:NodeShape ;
-    sh:targetClass e:Decision ;
-    sx:selftestFixture """t:a a e:Decision ; e:decidedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:replaces t:b . t:b a e:Decision ; e:decidedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+e:ReplacesAnEarlierRecord a sh:NodeShape ;
+    sh:targetClass e:SeatSettings ;
+    sx:selftestFixture """t:seat a e:Seat . t:old a e:SeatSettings ; e:forSeat t:seat ; e:effectiveFrom "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:new a e:SeatSettings ; e:forSeat t:seat ; e:effectiveFrom "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:replaces t:old .""" ;
     sh:sparql [
-        sh:message "This decision replaces a decision made at the same time or later." ;
+        sh:message "These settings replace a record for another seat, or one that took effect at the same time or later." ;
         sh:prefixes e:Prefixes ;
-        sh:select """SELECT $this WHERE { $this e:decidedAt ?mine ; e:replaces ?earlier . ?earlier e:decidedAt ?theirs . FILTER (?theirs >= ?mine) }"""
+        sh:select """SELECT $this WHERE {
+            $this e:replaces ?old ; e:forSeat ?seat ; e:effectiveFrom ?mine .
+            OPTIONAL { ?old e:forSeat ?oldSeat }
+            OPTIONAL { ?old e:effectiveFrom ?theirs }
+            FILTER (!BOUND(?oldSeat) || ?oldSeat != ?seat || !BOUND(?theirs) || ?theirs >= ?mine)
+        }"""
     ] .
-# The lead seat answers to someone in its deployment.
+
+e:StreamOwnerReportsToLead a sh:NodeShape ;
+    sh:targetClass e:Seat ;
+    sx:selftestFixture """t:d a e:Deployment . t:lead a e:Seat ; e:ofRole e:Lead ; e:scope t:d . t:so a e:Seat ; e:ofRole e:StreamOwner ; e:inDeployment t:d . t:ss a e:SeatSettings ; e:forSeat t:so ; e:reportsTo t:so .""" ;
+    sh:sparql [
+        sh:message "This stream owner seat's current settings don't report to its deployment's lead seat." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this e:ofRole/e:specializes* e:StreamOwner ; e:inDeployment ?d .
+            ?ss e:forSeat $this . FILTER NOT EXISTS { ?newer e:replaces ?ss }
+            FILTER NOT EXISTS { ?ss e:reportsTo ?lead . ?lead e:ofRole/e:specializes* e:Lead ; e:scope ?d }
+        }"""
+    ] .
+
 e:LeadAnswersToAMember a sh:NodeShape ;
     sh:targetClass e:Seat ;
-    sx:selftestFixture """t:seat a e:Seat ; e:ofRole e:Lead ; e:inDeployment t:d . t:d a e:Deployment .""" ;
+    sx:selftestFixture """t:d a e:Deployment . t:seat a e:Seat ; e:ofRole e:Lead ; e:inDeployment t:d . t:ss a e:SeatSettings ; e:forSeat t:seat .""" ;
     sh:sparql [
-        sh:message "This lead seat doesn't answer to a person or group in its deployment." ;
+        sh:message "This lead seat's current settings don't answer to a person or group in its deployment." ;
         sh:prefixes e:Prefixes ;
         sh:select """SELECT $this WHERE {
-            $this e:ofRole e:Lead ; e:inDeployment ?d .
-            FILTER NOT EXISTS { $this e:answersTo ?who . ?d e:hasMember ?who }
-        }"""
-    ] .
-# Holdings: one session in one seat for a stretch of time.
-e:HoldingShape a sh:NodeShape ;
-    sh:targetClass e:Holding ;
-    sh:property [ sh:path e:ofSeat ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Seat ], [
-        sh:path e:bySession ;
-        sh:minCount 1 ;
-        sh:maxCount 1 ;
-        sh:class e:Session
-    ], [ sh:path e:startedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ], [
-        sh:path e:endedAt ;
-        sh:maxCount 1 ;
-        sh:datatype xsd:dateTime
-    ], [ sh:path e:howEnded ; sh:maxCount 1 ; sh:datatype xsd:string ] .
-
-e:HoldingEndsAfterItStarts a sh:NodeShape ;
-    sh:targetClass e:Holding ;
-    sx:selftestFixture """t:h a e:Holding ; e:startedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:endedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:howEnded "x" .""" ;
-    sh:sparql [
-        sh:message "This holding ended before it started." ;
-        sh:prefixes e:Prefixes ;
-        sh:select """SELECT $this WHERE { $this e:startedAt ?start ; e:endedAt ?end . FILTER (?end < ?start) }"""
-    ] .
-
-e:EndedHoldingSaysHow a sh:NodeShape ;
-    sh:targetClass e:Holding ;
-    sx:selftestFixture """t:h a e:Holding ; e:endedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
-    sh:sparql [
-        sh:message "This holding ended but doesn't say how." ;
-        sh:prefixes e:Prefixes ;
-        sh:select """SELECT $this WHERE { $this e:endedAt ?end . FILTER NOT EXISTS { $this e:howEnded ?how } }"""
-    ] .
-
-# A seat has one holder at a time: its holdings never overlap. An open holding
-# runs until now.
-e:OneHolderAtATime a sh:NodeShape ;
-    sh:targetClass e:Seat ;
-    sx:selftestFixture """t:seat a e:Seat .
-        t:a a e:Holding ; e:ofSeat t:seat ; e:startedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .
-        t:b a e:Holding ; e:ofSeat t:seat ; e:startedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
-    sh:sparql [
-        sh:message "This seat has two holders at the same time." ;
-        sh:prefixes e:Prefixes ;
-        sh:select """SELECT $this WHERE {
-            ?a e:ofSeat $this ; e:startedAt ?startA .
-            ?b e:ofSeat $this ; e:startedAt ?startB .
-            OPTIONAL { ?a e:endedAt ?endA }
-            OPTIONAL { ?b e:endedAt ?endB }
-            FILTER (STR(?a) < STR(?b))
-            FILTER ((!BOUND(?endA) || ?startB < ?endA) && (!BOUND(?endB) || ?startA < ?endB))
+            $this e:ofRole/e:specializes* e:Lead ; e:inDeployment ?d .
+            ?ss e:forSeat $this . FILTER NOT EXISTS { ?newer e:replaces ?ss }
+            FILTER NOT EXISTS { ?ss e:answersTo ?who . ?d e:hasMember ?who }
         }"""
     ] .
 
-# A session holds one seat at a time.
-e:OneSeatAtATime a sh:NodeShape ;
-    sh:targetClass e:Session ;
-    sx:selftestFixture """t:s a e:Session .
-        t:a a e:Holding ; e:bySession t:s ; e:startedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .
-        t:b a e:Holding ; e:bySession t:s ; e:startedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+e:WorkerReportsToHandingOutSeat a sh:NodeShape ;
+    sh:targetClass e:Task ;
+    sx:selftestFixture """t:k a e:Task ; e:handedOutBy t:a ; e:assignedTo t:w . t:w a e:Seat . t:ss a e:SeatSettings ; e:forSeat t:w ; e:reportsTo t:b .""" ;
     sh:sparql [
-        sh:message "This session holds two seats at the same time." ;
+        sh:message "The worker seat of this task does not report to the seat that handed it out." ;
         sh:prefixes e:Prefixes ;
         sh:select """SELECT $this WHERE {
-            ?a e:bySession $this ; e:startedAt ?startA .
-            ?b e:bySession $this ; e:startedAt ?startB .
-            OPTIONAL { ?a e:endedAt ?endA }
-            OPTIONAL { ?b e:endedAt ?endB }
-            FILTER (STR(?a) < STR(?b))
-            FILTER ((!BOUND(?endA) || ?startB < ?endA) && (!BOUND(?endB) || ?startA < ?endB))
+            $this e:handedOutBy ?from ; e:assignedTo ?seat .
+            ?ss e:forSeat ?seat . FILTER NOT EXISTS { ?newer e:replaces ?ss }
+            FILTER NOT EXISTS { ?ss e:reportsTo ?from }
         }"""
     ] .
 
-# --- Task states and workflows ----------------------------------------------
-# These rules read only the base vocabulary (categories, states, transitions,
-# requirements), so they hold for any team's own workflow.
+# --- Workflow choices --------------------------------------------------------
 
-e:DeploymentWorkflowShape a sh:NodeShape ;
+e:DeploymentHasWorkflowChoice a sh:NodeShape ;
     sh:targetClass e:Deployment ;
-    sh:property [ sh:path e:usesWorkflow ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Workflow ] .
+    sx:selftestFixture """t:d a e:Deployment .""" ;
+    sh:sparql [
+        sh:message "This deployment has no current workflow choice; choose one, for example the default workflow." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { FILTER NOT EXISTS { ?c e:chosenFor $this . FILTER NOT EXISTS { ?n e:replaces ?c } } }"""
+    ] .
 
-e:StreamWorkflowShape a sh:NodeShape ;
-    sh:targetClass e:Stream ;
-    sx:selftestFixture """t:s a e:Stream ; e:usesWorkflow t:a, t:b . t:a a e:Workflow . t:b a e:Workflow .""" ;
-    sh:property [ sh:path e:usesWorkflow ; sh:maxCount 1 ; sh:class e:Workflow ] .
+e:OneCurrentWorkflowChoice a sh:NodeShape ;
+    sh:targetClass e:WorkflowChoice ;
+    sx:selftestFixture """t:x a e:Stream . t:a a e:WorkflowChoice ; e:chosenFor t:x . t:b a e:WorkflowChoice ; e:chosenFor t:x .""" ;
+    sh:sparql [
+        sh:message "Another current workflow choice exists for the same deployment or stream; a new choice must replace the last." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this e:chosenFor ?x . FILTER NOT EXISTS { ?n e:replaces $this }
+            ?other e:chosenFor ?x . FILTER NOT EXISTS { ?m e:replaces ?other }
+            FILTER (!sameTerm($this, ?other))
+        }"""
+    ] .
 
-e:TaskStateShape a sh:NodeShape ;
-    sh:targetClass e:TaskState ;
-    sh:property [ sh:path e:inCategory ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:StateCategory ] .
-
-e:WorkflowShape a sh:NodeShape ;
-    sh:targetClass e:Workflow ;
-    sh:property [ sh:path e:hasState ; sh:minCount 1 ; sh:class e:TaskState ], [
-        sh:path e:initialState ;
-        sh:minCount 1 ;
-        sh:maxCount 1 ;
-        sh:class e:TaskState
-    ], [ sh:path e:hasTransition ; sh:class e:Transition ] .
-
-e:TransitionShape a sh:NodeShape ;
-    sh:targetClass e:Transition ;
-    sh:property [ sh:path e:fromState ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:TaskState ], [
-        sh:path e:toState ;
-        sh:minCount 1 ;
-        sh:maxCount 1 ;
-        sh:class e:TaskState
-    ], [ sh:path e:allowedFor ; sh:class e:Role ], [ sh:path e:requires ; sh:class e:Requirement ] .
-
-e:StateChangeShape a sh:NodeShape ;
-    sh:targetClass e:StateChange ;
-    sh:property [ sh:path e:ofTask ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Task ], [
-        sh:path e:fromState ;
-        sh:maxCount 1 ;
-        sh:class e:TaskState
-    ], [ sh:path e:toState ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:TaskState ], [
-        sh:path e:changedAt ;
-        sh:minCount 1 ;
-        sh:maxCount 1 ;
-        sh:datatype xsd:dateTime
-    ], [ sh:path e:changedBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Seat ], [
-        sh:path e:note ;
-        sh:maxCount 1 ;
-        sh:datatype xsd:string
-    ], [ sh:path e:result ; sh:maxCount 1 ; sh:datatype xsd:string ] .
-
-# A workflow is consistent with itself.
+e:TaskFollowsAChosenWorkflow a sh:NodeShape ;
+    sh:targetClass e:Task ;
+    sx:selftestFixture """t:d a e:Deployment . t:s a e:Stream ; e:inDeployment t:d . t:k a e:Task ; e:inStream t:s ; e:handedOutAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:followsWorkflow t:w .""" ;
+    sh:sparql [
+        sh:message "This task follows a workflow that was never chosen for its stream or deployment by the time it was handed out." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this e:inStream ?stream ; e:followsWorkflow ?w ; e:handedOutAt ?out .
+            ?stream e:inDeployment ?d .
+            FILTER NOT EXISTS {
+                ?c e:chosenWorkflow ?w ; e:effectiveFrom ?from .
+                { ?c e:chosenFor ?stream } UNION { ?c e:chosenFor ?d }
+                FILTER (?from <= ?out)
+            }
+        }"""
+    ] .
 
 e:InitialStateInWorkflow a sh:NodeShape ;
     sh:targetClass e:Workflow ;
@@ -386,10 +440,155 @@ e:TransitionStatesInWorkflow a sh:NodeShape ;
     sh:sparql [
         sh:message "This workflow has a transition to or from a state that is not one of its states." ;
         sh:prefixes e:Prefixes ;
-        sh:select """SELECT $this WHERE { $this e:hasTransition ?t . { ?t e:fromState ?s } UNION { ?t e:toState ?s } FILTER NOT EXISTS { $this e:hasState ?s } }"""
+        sh:select """SELECT DISTINCT $this WHERE { $this e:hasTransition ?t . { ?t e:fromState ?s } UNION { ?t e:toState ?s } FILTER NOT EXISTS { $this e:hasState ?s } }"""
     ] .
 
-# Every task has a state, and its log of state changes follows its workflow.
+# --- Holdings -----------------------------------------------------------------
+# A holding is over at its recorded end or when its session stopped, whichever
+# comes first.
+
+e:HoldingEndsAfterItStarts a sh:NodeShape ;
+    sh:targetClass e:Holding ;
+    sx:selftestFixture """t:h a e:Holding ; e:startedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:endedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:endReason e:WorkDone .""" ;
+    sh:sparql [
+        sh:message "This holding ended before it started." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:startedAt ?start ; e:endedAt ?end . FILTER (?end < ?start) }"""
+    ] .
+
+e:EndedHoldingSaysWhy a sh:NodeShape ;
+    sh:targetClass e:Holding ;
+    sx:selftestFixture """t:h a e:Holding ; e:endedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This holding ended but doesn't say why." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:endedAt ?end . FILTER NOT EXISTS { $this e:endReason ?why } }"""
+    ] .
+
+e:NoHoldingAfterSessionStopped a sh:NodeShape ;
+    sh:targetClass e:Holding ;
+    sx:selftestFixture """t:s a e:Session ; e:stoppedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:h a e:Holding ; e:bySession t:s ; e:startedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This holding starts after its session stopped." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:bySession ?s ; e:startedAt ?start . ?s e:stoppedAt ?stopped . FILTER (?start >= ?stopped) }"""
+    ] .
+
+e:OneHolderAtATime a sh:NodeShape ;
+    sh:targetClass e:Seat ;
+    sx:selftestFixture """t:seat a e:Seat . t:a a e:Holding ; e:ofSeat t:seat ; e:bySession t:s1 ; e:startedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:b a e:Holding ; e:ofSeat t:seat ; e:bySession t:s2 ; e:startedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This seat has two holders at the same time." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT DISTINCT $this WHERE {
+            ?a e:ofSeat $this ; e:bySession ?sa ; e:startedAt ?startA .
+            ?b e:ofSeat $this ; e:bySession ?sb ; e:startedAt ?startB .
+            FILTER (!sameTerm(?a, ?b))
+            OPTIONAL { ?a e:endedAt ?endA1 }
+            OPTIONAL { ?sa e:stoppedAt ?endA2 }
+            BIND (IF(BOUND(?endA1) && BOUND(?endA2), IF(?endA1 < ?endA2, ?endA1, ?endA2), COALESCE(?endA1, ?endA2)) AS ?endA)
+            OPTIONAL { ?b e:endedAt ?endB1 }
+            OPTIONAL { ?sb e:stoppedAt ?endB2 }
+            BIND (IF(BOUND(?endB1) && BOUND(?endB2), IF(?endB1 < ?endB2, ?endB1, ?endB2), COALESCE(?endB1, ?endB2)) AS ?endB)
+            FILTER ((!BOUND(?endA) || ?startB < ?endA) && (!BOUND(?endB) || ?startA < ?endB))
+        }"""
+    ] .
+
+e:OneSeatAtATime a sh:NodeShape ;
+    sh:targetClass e:Session ;
+    sx:selftestFixture """t:s a e:Session . t:a a e:Holding ; e:bySession t:s ; e:startedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:b a e:Holding ; e:bySession t:s ; e:startedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This session holds two seats at the same time." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT DISTINCT $this WHERE {
+            ?a e:bySession $this ; e:bySession ?sa ; e:startedAt ?startA .
+            ?b e:bySession $this ; e:bySession ?sb ; e:startedAt ?startB .
+            FILTER (!sameTerm(?a, ?b))
+            OPTIONAL { ?a e:endedAt ?endA1 }
+            OPTIONAL { ?sa e:stoppedAt ?endA2 }
+            BIND (IF(BOUND(?endA1) && BOUND(?endA2), IF(?endA1 < ?endA2, ?endA1, ?endA2), COALESCE(?endA1, ?endA2)) AS ?endA)
+            OPTIONAL { ?b e:endedAt ?endB1 }
+            OPTIONAL { ?sb e:stoppedAt ?endB2 }
+            BIND (IF(BOUND(?endB1) && BOUND(?endB2), IF(?endB1 < ?endB2, ?endB1, ?endB2), COALESCE(?endB1, ?endB2)) AS ?endB)
+            FILTER ((!BOUND(?endA) || ?startB < ?endA) && (!BOUND(?endB) || ?startA < ?endB))
+        }"""
+    ] .
+
+# Whatever a seat does, it does through a holder: a seat acting with no
+# holder at the time means the record is wrong or a holding is missing.
+e:SeatHeldWhenActing a sh:NodeShape ;
+    sh:targetClass e:StateChange, e:Promise, e:Decision, e:Task ;
+    sx:selftestFixture """t:seat a e:Seat . t:c a e:StateChange ; e:changedBy t:seat ; e:changedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "The seat that did this had no holder at the time. Seats act through the session holding them." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT DISTINCT $this WHERE {
+            { $this e:changedBy ?seat ; e:changedAt ?at }
+            UNION { $this a e:Promise ; e:madeBy ?seat ; e:openedAt ?at }
+            UNION { $this a e:Decision ; e:madeBy ?seat ; e:decidedAt ?at }
+            UNION { $this e:handedOutBy ?seat ; e:handedOutAt ?at }
+            ?seat a e:Seat .
+            FILTER NOT EXISTS {
+                ?h e:ofSeat ?seat ; e:bySession ?s ; e:startedAt ?hs .
+                OPTIONAL { ?h e:endedAt ?he1 }
+            OPTIONAL { ?s e:stoppedAt ?he2 }
+            BIND (IF(BOUND(?he1) && BOUND(?he2), IF(?he1 < ?he2, ?he1, ?he2), COALESCE(?he1, ?he2)) AS ?he)
+                FILTER (?hs <= ?at && (!BOUND(?he) || ?at <= ?he))
+            }
+        }"""
+    ] .
+
+# --- Promises and decisions ---------------------------------------------------
+
+e:PromiseClosesAfterItOpens a sh:NodeShape ;
+    sh:targetClass e:Promise ;
+    sx:selftestFixture """t:p a e:Promise ; e:openedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:closedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:closedAs e:PromiseKept .""" ;
+    sh:sparql [
+        sh:message "This promise closed before it opened." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:openedAt ?opened ; e:closedAt ?closed . FILTER (?closed < ?opened) }"""
+    ] .
+
+e:ClosedPromiseSaysHow a sh:NodeShape ;
+    sh:targetClass e:Promise ;
+    sx:selftestFixture """t:p a e:Promise ; e:closedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This promise is closed but doesn't say whether it was kept or withdrawn." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:closedAt ?closed . FILTER NOT EXISTS { $this e:closedAs ?how } }"""
+    ] .
+
+e:PromiseOutcomeOnlyWhenClosed a sh:NodeShape ;
+    sh:targetClass e:Promise ;
+    sx:selftestFixture """t:p a e:Promise ; e:closedAs e:PromiseKept .""" ;
+    sh:sparql [
+        sh:message "This promise says how it closed but has no closing time." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:closedAs ?how . FILTER NOT EXISTS { $this e:closedAt ?closed } }"""
+    ] .
+
+e:WithdrawnPromiseSaysWhy a sh:NodeShape ;
+    sh:targetClass e:Promise ;
+    sx:selftestFixture """t:p a e:Promise ; e:closedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:closedAs e:PromiseWithdrawn .""" ;
+    sh:sparql [
+        sh:message "This promise was withdrawn but its note doesn't say why." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:closedAs e:PromiseWithdrawn . FILTER NOT EXISTS { $this e:note ?why } }"""
+    ] .
+
+e:ReplacesAnEarlierDecision a sh:NodeShape ;
+    sh:targetClass e:Decision ;
+    sx:selftestFixture """t:a a e:Decision ; e:decidedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:replaces t:b . t:b a e:Decision ; e:decidedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This decision replaces a decision made at the same time or later." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:decidedAt ?mine ; e:replaces ?earlier . ?earlier e:decidedAt ?theirs . FILTER (?theirs >= ?mine) }"""
+    ] .
+
+# --- Task state chains -------------------------------------------------------
+# A task's state changes form one chain through e:follows. Rules read the
+# transition each change names and the workflow the task follows, never the
+# workflow its stream uses today.
 
 e:TaskHasAState a sh:NodeShape ;
     sh:targetClass e:Task ;
@@ -400,153 +599,177 @@ e:TaskHasAState a sh:NodeShape ;
         sh:select """SELECT $this WHERE { FILTER NOT EXISTS { ?c e:ofTask $this } }"""
     ] .
 
-e:ChangeFollowsATransition a sh:NodeShape ;
-    sh:targetClass e:StateChange ;
-    sx:selftestFixture """t:d a e:Deployment ; e:usesWorkflow t:w . t:s a e:Stream ; e:inDeployment t:d . t:k a e:Task ; e:inStream t:s . t:w a e:Workflow ; e:hasTransition t:tr . t:tr e:fromState t:a ; e:toState t:b . t:c a e:StateChange ; e:ofTask t:k ; e:fromState t:b ; e:toState t:a .""" ;
+e:OneFirstChange a sh:NodeShape ;
+    sh:targetClass e:Task ;
+    sx:selftestFixture """t:k a e:Task . t:a a e:StateChange ; e:ofTask t:k . t:b a e:StateChange ; e:ofTask t:k .""" ;
     sh:sparql [
-        sh:message "No transition in this task's workflow allows this move." ;
+        sh:message "This task has more than one first state change; every later change must follow an earlier one." ;
         sh:prefixes e:Prefixes ;
-        sh:select """SELECT $this WHERE {
-            $this e:ofTask ?task ; e:fromState ?from ; e:toState ?to .
-            ?task e:inStream ?stream . ?stream e:inDeployment ?d .
-            OPTIONAL { ?stream e:usesWorkflow ?ws }
-            OPTIONAL { ?d e:usesWorkflow ?wd }
-            BIND (COALESCE(?ws, ?wd) AS ?w)
-            FILTER NOT EXISTS { ?w e:hasTransition ?t . ?t e:fromState ?from ; e:toState ?to }
+        sh:select """SELECT DISTINCT $this WHERE {
+            ?a e:ofTask $this . FILTER NOT EXISTS { ?a e:follows ?x }
+            ?b e:ofTask $this . FILTER NOT EXISTS { ?b e:follows ?y }
+            FILTER (!sameTerm(?a, ?b))
         }"""
+    ] .
+
+e:NoForkedChain a sh:NodeShape ;
+    sh:targetClass e:StateChange ;
+    sx:selftestFixture """t:c a e:StateChange . t:a a e:StateChange ; e:follows t:c . t:b a e:StateChange ; e:follows t:c .""" ;
+    sh:sparql [
+        sh:message "Two state changes follow this one, so the task would have two current states." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT DISTINCT $this WHERE { ?a e:follows $this . ?b e:follows $this . FILTER (!sameTerm(?a, ?b)) }"""
     ] .
 
 e:FirstChangeGoesToInitialState a sh:NodeShape ;
     sh:targetClass e:StateChange ;
-    sx:selftestFixture """t:d a e:Deployment ; e:usesWorkflow t:w . t:s a e:Stream ; e:inDeployment t:d . t:k a e:Task ; e:inStream t:s . t:w a e:Workflow ; e:initialState t:a . t:c a e:StateChange ; e:ofTask t:k ; e:toState t:b ; e:changedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sx:selftestFixture """t:w a e:Workflow ; e:initialState t:a . t:k a e:Task ; e:followsWorkflow t:w . t:c a e:StateChange ; e:ofTask t:k ; e:toState t:b .""" ;
     sh:sparql [
-        sh:message "A state change without a from-state must be the task's first and lead to its workflow's initial state." ;
+        sh:message "A task's first state change must lead to its workflow's initial state." ;
         sh:prefixes e:Prefixes ;
         sh:select """SELECT $this WHERE {
-            $this e:ofTask ?task ; e:toState ?to ; e:changedAt ?at .
-            FILTER NOT EXISTS { $this e:fromState ?any }
-            ?task e:inStream ?stream . ?stream e:inDeployment ?d .
-            OPTIONAL { ?stream e:usesWorkflow ?ws }
-            OPTIONAL { ?d e:usesWorkflow ?wd }
-            BIND (COALESCE(?ws, ?wd) AS ?w)
-            FILTER (EXISTS { ?earlier e:ofTask ?task ; e:changedAt ?before . FILTER (?before < ?at) } || NOT EXISTS { ?w e:initialState ?to })
+            $this e:ofTask ?task ; e:toState ?to .
+            FILTER NOT EXISTS { $this e:follows ?any }
+            ?task e:followsWorkflow ?w .
+            FILTER NOT EXISTS { ?w e:initialState ?to }
         }"""
     ] .
 
-e:ChangeStartsFromCurrentState a sh:NodeShape ;
+e:LaterChangeNamesItsTransition a sh:NodeShape ;
     sh:targetClass e:StateChange ;
-    sx:selftestFixture """t:a a e:StateChange ; e:ofTask t:k ; e:toState t:x ; e:changedAt "2026-12-01T01:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:b a e:StateChange ; e:ofTask t:k ; e:fromState t:y ; e:toState t:z ; e:changedAt "2026-12-01T02:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sx:selftestFixture """t:p a e:StateChange . t:c a e:StateChange ; e:follows t:p .""" ;
     sh:sparql [
-        sh:message "This state change starts from a state the task was not in." ;
+        sh:message "This state change follows another but doesn't name the transition it used." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:follows ?prev . FILTER NOT EXISTS { $this e:viaTransition ?t } }"""
+    ] .
+
+e:FollowsAnEarlierChangeOfTheSameTask a sh:NodeShape ;
+    sh:targetClass e:StateChange ;
+    sx:selftestFixture """t:p a e:StateChange ; e:ofTask t:k1 ; e:changedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:c a e:StateChange ; e:ofTask t:k2 ; e:follows t:p ; e:changedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This state change follows a change of another task, or one made after it." ;
         sh:prefixes e:Prefixes ;
         sh:select """SELECT $this WHERE {
-            $this e:ofTask ?task ; e:fromState ?from ; e:changedAt ?at .
-            FILTER NOT EXISTS {
-                ?prev e:ofTask ?task ; e:toState ?from ; e:changedAt ?prevAt .
-                FILTER (?prevAt < ?at)
-                FILTER NOT EXISTS { ?mid e:ofTask ?task ; e:changedAt ?midAt . FILTER (?midAt > ?prevAt && ?midAt < ?at) }
-            }
+            $this e:follows ?prev ; e:ofTask ?task ; e:changedAt ?at .
+            OPTIONAL { ?prev e:ofTask ?prevTask }
+            OPTIONAL { ?prev e:changedAt ?prevAt }
+            FILTER (!BOUND(?prevTask) || ?prevTask != ?task || (BOUND(?prevAt) && ?prevAt > ?at))
+        }"""
+    ] .
+
+e:TransitionIsInTheTasksWorkflow a sh:NodeShape ;
+    sh:targetClass e:StateChange ;
+    sx:selftestFixture """t:w a e:Workflow . t:k a e:Task ; e:followsWorkflow t:w . t:tr a e:Transition . t:c a e:StateChange ; e:ofTask t:k ; e:viaTransition t:tr .""" ;
+    sh:sparql [
+        sh:message "This state change used a transition that isn't in its task's workflow." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:ofTask ?task ; e:viaTransition ?t . ?task e:followsWorkflow ?w . FILTER NOT EXISTS { ?w e:hasTransition ?t } }"""
+    ] .
+
+e:TransitionMatchesTheChain a sh:NodeShape ;
+    sh:targetClass e:StateChange ;
+    sx:selftestFixture """t:tr a e:Transition ; e:fromState t:a ; e:toState t:b . t:p a e:StateChange ; e:toState t:x . t:c a e:StateChange ; e:follows t:p ; e:viaTransition t:tr ; e:toState t:b .""" ;
+    sh:sparql [
+        sh:message "This state change doesn't match its transition: it must start from the state the change before it led to, and lead where the transition leads." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this e:viaTransition ?t ; e:toState ?to ; e:follows ?prev .
+            ?t e:fromState ?tFrom ; e:toState ?tTo .
+            ?prev e:toState ?prevTo .
+            FILTER (?tFrom != ?prevTo || ?tTo != ?to)
         }"""
     ] .
 
 e:ChangeNotBeforeHandout a sh:NodeShape ;
     sh:targetClass e:StateChange ;
-    sx:selftestFixture """t:k a e:Task ; e:handedOutAt "2026-12-01T02:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:c a e:StateChange ; e:ofTask t:k ; e:changedAt "2026-12-01T01:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sx:selftestFixture """t:k a e:Task ; e:handedOutAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:c a e:StateChange ; e:ofTask t:k ; e:changedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
     sh:sparql [
         sh:message "This state change happened before the task was handed out." ;
         sh:prefixes e:Prefixes ;
         sh:select """SELECT $this WHERE { $this e:ofTask ?task ; e:changedAt ?at . ?task e:handedOutAt ?out . FILTER (?at < ?out) }"""
     ] .
 
-# The rules a transition sets: who may make it, and what it requires.
+# --- The rules a transition sets ---------------------------------------------
 
 e:ChangeAllowedForRole a sh:NodeShape ;
     sh:targetClass e:StateChange ;
-    sx:selftestFixture """t:d a e:Deployment ; e:usesWorkflow t:w . t:s a e:Stream ; e:inDeployment t:d . t:k a e:Task ; e:inStream t:s . t:w a e:Workflow ; e:hasTransition t:tr . t:tr e:fromState t:a ; e:toState t:b ; e:allowedFor e:Worker . t:seat a e:Seat ; e:ofRole e:Reviewer . t:c a e:StateChange ; e:ofTask t:k ; e:fromState t:a ; e:toState t:b ; e:changedBy t:seat .""" ;
+    sx:selftestFixture """t:tr a e:Transition ; e:allowedFor e:Worker . t:seat a e:Seat ; e:ofRole e:Reviewer . t:c a e:StateChange ; e:viaTransition t:tr ; e:changedBy t:seat .""" ;
     sh:sparql [
-        sh:message "The seat that made this change has a role the transition doesn't allow." ;
+        sh:message "Whoever made this change doesn't have a role the transition allows." ;
         sh:prefixes e:Prefixes ;
         sh:select """SELECT $this WHERE {
-            $this e:ofTask ?task ; e:fromState ?from ; e:toState ?to .
-            ?task e:inStream ?stream . ?stream e:inDeployment ?d .
-            OPTIONAL { ?stream e:usesWorkflow ?ws }
-            OPTIONAL { ?d e:usesWorkflow ?wd }
-            BIND (COALESCE(?ws, ?wd) AS ?w)
-            ?w e:hasTransition ?t . ?t e:fromState ?from ; e:toState ?to .
+            $this e:viaTransition ?t ; e:changedBy ?who .
             ?t e:allowedFor ?any .
-            $this e:changedBy ?seat .
-            FILTER NOT EXISTS { ?seat e:ofRole ?role . ?t e:allowedFor ?role }
+            FILTER NOT EXISTS { ?who e:ofRole/e:specializes* ?role . ?t e:allowedFor ?role }
+        }"""
+    ] .
+
+e:ChangeByAnAllowedActor a sh:NodeShape ;
+    sh:targetClass e:StateChange ;
+    sx:selftestFixture """t:k a e:Task ; e:assignedTo t:w . t:other a e:Seat . t:tr a e:Transition ; e:allowedActor e:AssignedWorker . t:c a e:StateChange ; e:ofTask t:k ; e:viaTransition t:tr ; e:changedBy t:other .""" ;
+    sh:sparql [
+        sh:message "Whoever made this change isn't one of the actors the transition allows for this task." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this e:ofTask ?task ; e:viaTransition ?t ; e:changedBy ?who .
+            ?t e:allowedActor ?any .
+            FILTER NOT EXISTS {
+                ?t e:allowedActor ?actor .
+                { ?task e:assignedTo ?who . BIND (e:AssignedWorker AS ?kind) }
+                UNION { ?task e:handedOutBy ?who . BIND (e:HandingOutSeat AS ?kind) }
+                UNION { ?who e:ofRole/e:specializes* e:Reviewer ; e:scope ?task . BIND (e:TaskReviewer AS ?kind) }
+                UNION { ?task e:onBehalfOf ?who . BIND (e:OnBehalfPerson AS ?kind) }
+                FILTER (?kind = ?actor)
+            }
         }"""
     ] .
 
 e:NoteWhenRequired a sh:NodeShape ;
     sh:targetClass e:StateChange ;
-    sx:selftestFixture """t:d a e:Deployment ; e:usesWorkflow t:w . t:s a e:Stream ; e:inDeployment t:d . t:k a e:Task ; e:inStream t:s . t:w a e:Workflow ; e:hasTransition t:tr . t:tr e:fromState t:a ; e:toState t:b ; e:requires e:NoteRequired . t:c a e:StateChange ; e:ofTask t:k ; e:fromState t:a ; e:toState t:b ; e:changedBy t:seat .""" ;
+    sx:selftestFixture """t:k a e:Task . t:tr a e:Transition ; e:requires e:NoteRequired . t:c a e:StateChange ; e:ofTask t:k ; e:viaTransition t:tr .""" ;
     sh:sparql [
         sh:message "This transition requires a note, and the state change has none." ;
         sh:prefixes e:Prefixes ;
-        sh:select """SELECT $this WHERE {
-            $this e:ofTask ?task ; e:fromState ?from ; e:toState ?to .
-            ?task e:inStream ?stream . ?stream e:inDeployment ?d .
-            OPTIONAL { ?stream e:usesWorkflow ?ws }
-            OPTIONAL { ?d e:usesWorkflow ?wd }
-            BIND (COALESCE(?ws, ?wd) AS ?w)
-            ?w e:hasTransition ?t . ?t e:fromState ?from ; e:toState ?to .
-            ?t e:requires e:NoteRequired .
-            FILTER NOT EXISTS { $this e:note ?note }
-        }"""
+        sh:select """SELECT $this WHERE { $this e:viaTransition ?t ; e:ofTask ?task . ?t e:requires e:NoteRequired . FILTER NOT EXISTS { $this e:note ?note } }"""
     ] .
 
 e:ResultWhenRequired a sh:NodeShape ;
     sh:targetClass e:StateChange ;
-    sx:selftestFixture """t:d a e:Deployment ; e:usesWorkflow t:w . t:s a e:Stream ; e:inDeployment t:d . t:k a e:Task ; e:inStream t:s . t:w a e:Workflow ; e:hasTransition t:tr . t:tr e:fromState t:a ; e:toState t:b ; e:requires e:ResultRequired . t:c a e:StateChange ; e:ofTask t:k ; e:fromState t:a ; e:toState t:b ; e:changedBy t:seat .""" ;
+    sx:selftestFixture """t:k a e:Task . t:tr a e:Transition ; e:requires e:ResultRequired . t:c a e:StateChange ; e:ofTask t:k ; e:viaTransition t:tr .""" ;
     sh:sparql [
         sh:message "This transition requires the result, and the state change has none." ;
         sh:prefixes e:Prefixes ;
-        sh:select """SELECT $this WHERE {
-            $this e:ofTask ?task ; e:fromState ?from ; e:toState ?to .
-            ?task e:inStream ?stream . ?stream e:inDeployment ?d .
-            OPTIONAL { ?stream e:usesWorkflow ?ws }
-            OPTIONAL { ?d e:usesWorkflow ?wd }
-            BIND (COALESCE(?ws, ?wd) AS ?w)
-            ?w e:hasTransition ?t . ?t e:fromState ?from ; e:toState ?to .
-            ?t e:requires e:ResultRequired .
-            FILTER NOT EXISTS { $this e:result ?result }
-        }"""
+        sh:select """SELECT $this WHERE { $this e:viaTransition ?t ; e:ofTask ?task . ?t e:requires e:ResultRequired . FILTER NOT EXISTS { $this e:result ?result } }"""
     ] .
 
 e:ReviewWhenRequired a sh:NodeShape ;
     sh:targetClass e:StateChange ;
-    sx:selftestFixture """t:d a e:Deployment ; e:usesWorkflow t:w . t:s a e:Stream ; e:inDeployment t:d . t:k a e:Task ; e:inStream t:s . t:w a e:Workflow ; e:hasTransition t:tr . t:tr e:fromState t:a ; e:toState t:b ; e:requires e:ReviewRequired . t:c a e:StateChange ; e:ofTask t:k ; e:fromState t:a ; e:toState t:b ; e:changedBy t:seat .""" ;
+    sx:selftestFixture """t:k a e:Task . t:tr a e:Transition ; e:requires e:ReviewRequired . t:c a e:StateChange ; e:ofTask t:k ; e:viaTransition t:tr .""" ;
     sh:sparql [
         sh:message "This transition requires a reviewer seat for the task, and the task has none." ;
         sh:prefixes e:Prefixes ;
-        sh:select """SELECT $this WHERE {
-            $this e:ofTask ?task ; e:fromState ?from ; e:toState ?to .
-            ?task e:inStream ?stream . ?stream e:inDeployment ?d .
-            OPTIONAL { ?stream e:usesWorkflow ?ws }
-            OPTIONAL { ?d e:usesWorkflow ?wd }
-            BIND (COALESCE(?ws, ?wd) AS ?w)
-            ?w e:hasTransition ?t . ?t e:fromState ?from ; e:toState ?to .
-            ?t e:requires e:ReviewRequired .
-            FILTER NOT EXISTS { ?reviewer e:ofRole e:Reviewer ; e:scope ?task }
-        }"""
+        sh:select """SELECT $this WHERE { $this e:viaTransition ?t ; e:ofTask ?task . ?t e:requires e:ReviewRequired . FILTER NOT EXISTS { ?reviewer e:ofRole/e:specializes* e:Reviewer ; e:scope ?task } }"""
     ] .
 
-# While a task is closed, its worker seat has no holder.
+# --- While a task is closed, its worker seat has no holder --------------------
+# Checked for every closed stretch in the chain, not only the current one.
 
 e:WorkerSeatEmptyWhileClosed a sh:NodeShape ;
     sh:targetClass e:Task ;
-    sx:selftestFixture """t:k a e:Task . t:st e:inCategory e:Closed . t:c a e:StateChange ; e:ofTask t:k ; e:toState t:st ; e:changedAt "2026-12-01T02:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:w a e:Seat ; e:ofRole e:Worker ; e:scope t:k . t:h a e:Holding ; e:ofSeat t:w ; e:startedAt "2026-12-01T01:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sx:selftestFixture """t:k a e:Task ; e:assignedTo t:w . t:st e:inCategory e:Closed . t:c a e:StateChange ; e:ofTask t:k ; e:toState t:st ; e:changedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:h a e:Holding ; e:ofSeat t:w ; e:bySession t:s ; e:startedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
     sh:sparql [
-        sh:message "This task is closed but its worker seat still has a holder." ;
+        sh:message "The worker seat of this task had a holder while the task was closed." ;
         sh:prefixes e:Prefixes ;
-        sh:select """SELECT $this WHERE {
-            ?c e:ofTask $this ; e:toState ?state ; e:changedAt ?at .
-            FILTER NOT EXISTS { ?later e:ofTask $this ; e:changedAt ?laterAt . FILTER (?laterAt > ?at) }
+        sh:select """SELECT DISTINCT $this WHERE {
+            $this e:assignedTo ?seat .
+            ?c e:ofTask $this ; e:toState ?state ; e:changedAt ?closedAt .
             ?state e:inCategory e:Closed .
-            ?seat e:ofRole e:Worker ; e:scope $this .
-            ?h e:ofSeat ?seat .
-            FILTER NOT EXISTS { ?h e:endedAt ?end }
+            OPTIONAL { ?next e:follows ?c ; e:changedAt ?reopenedAt }
+            ?h e:ofSeat ?seat ; e:bySession ?s ; e:startedAt ?hs .
+            OPTIONAL { ?h e:endedAt ?he1 }
+            OPTIONAL { ?s e:stoppedAt ?he2 }
+            BIND (IF(BOUND(?he1) && BOUND(?he2), IF(?he1 < ?he2, ?he1, ?he2), COALESCE(?he1, ?he2)) AS ?he)
+            FILTER ((!BOUND(?he) || ?he > ?closedAt) && (!BOUND(?reopenedAt) || ?hs < ?reopenedAt))
         }"""
     ] .

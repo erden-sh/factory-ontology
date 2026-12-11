@@ -1,11 +1,11 @@
 # @ask     Which of the lead seat's decisions still stand, whoever holds it?
 # @expect  rows == 1
-# @from    Handover test: decisions belong to the seat; a replaced decision stays on record but no longer stands.
+# @from    Decisions belong to the seat; a replaced decision stays on record but no longer stands.
 PREFIX e: <https://erden.sh/o/erden-sh/factory#>
 SELECT ?decision ?statement ?reason
 WHERE {
-    ?lead e:ofRole e:Lead .
+    ?seat e:ofRole / e:specializes* e:Lead .
 
-    ?decision a e:Decision ; e:madeBy ?lead ; e:statement ?statement ; e:reason ?reason .
+    ?decision e:madeBy ?seat ; e:statement ?statement ; e:reason ?reason .
     FILTER NOT EXISTS { ?later e:replaces ?decision }
 }

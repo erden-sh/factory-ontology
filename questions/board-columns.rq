@@ -1,18 +1,15 @@
 # @ask     Which column of its stream's own board is each task in?
 # @expect  rows == 1
-# @from    A stream can use its own workflow; its states are the board's columns.
+# @from    A stream can choose its own workflow; its states are the board's columns.
 PREFIX e: <https://erden.sh/o/erden-sh/factory#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 SELECT ?task ?column
 WHERE {
-    ?task e:inStream ?stream .
+    ?task e:inStream ?stream ; e:followsWorkflow ?board .
 
-    ?stream e:usesWorkflow ?board .
+    ?choice e:chosenFor ?stream ; e:chosenWorkflow ?board .
 
-    ?c e:ofTask ?task ; e:toState ?state ; e:changedAt ?at .
-    FILTER NOT EXISTS { ?later e:ofTask ?task ; e:changedAt ?laterAt .
-        FILTER(?laterAt > ?at) }
-    ?board e:hasState ?state .
-
+    ?c e:ofTask ?task ; e:toState ?state .
+    FILTER NOT EXISTS { ?next e:follows ?c }
     ?state rdfs:label ?column .
 }

@@ -1,10 +1,11 @@
-# @ask     Which seats report to the lead seat?
+# @ask     Which seats report to the lead seat now?
 # @expect  rows == 2
-# @from    Stream owner seats report to the lead (sample data).
+# @from    Read from each seat's current settings: stream owner seats report to the lead.
 PREFIX e: <https://erden.sh/o/erden-sh/factory#>
 SELECT ?seat
 WHERE {
-    ?lead e:ofRole e:Lead .
+    ?lead e:ofRole / e:specializes* e:Lead .
 
-    ?seat e:reportsTo ?lead
+    ?settings e:forSeat ?seat .
+    FILTER NOT EXISTS { ?newer e:replaces ?settings } ?settings e:reportsTo ?lead .
 }

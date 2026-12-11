@@ -4,17 +4,26 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 # A made-up small team, shaped like a real deployment but not ours: two people
-# and a group, two streams, a lead, two stream owners, and one task with its
-# worker and reviewer. Every name is invented.
+# and a group, two streams, a lead, two stream owners, and two tasks with their
+# workers and a reviewer. Every name is invented.
+#
+# What it shows:
+# - the lead's session crashed; the factory recorded the stop, and a new
+#   session took the seat; what the seat owes and decided stayed with it;
+# - the web app runs its own board, and the mobile app the default workflow;
+# - a delivered task was reopened by the person it was for, then delivered again;
+# - the web app owner seat changed from standing to on demand, as dated records;
+# - a team's own reviewer role that specializes the base reviewer role.
+
+# --- People, groups, deployment, streams ------------------------------------
 
 x:deployment a e:Deployment ;
     rdfs:label "Sample deployment" ;
-    e:hasMember x:ana, x:ben, x:product ;
-    e:usesWorkflow e:DefaultWorkflow .
+    e:hasMember x:ana, x:ben, x:product .
 
 x:ana a e:Person ;
     rdfs:label "Ana" ;
-    e:memberOf x:product .
+    e:inGroup x:product .
 
 x:ben a e:Person ;
     rdfs:label "Ben" .
@@ -24,117 +33,148 @@ x:product a e:Group ;
 
 x:web a e:Stream ;
     rdfs:label "Web app" ;
-    e:inDeployment x:deployment ;
-    e:usesWorkflow x:web-board .
+    e:inDeployment x:deployment .
 
-x:mobile a e:Stream ; rdfs:label "Mobile app" ; e:inDeployment x:deployment .
+x:mobile a e:Stream ;
+    rdfs:label "Mobile app" ;
+    e:inDeployment x:deployment .
 
-x:session-1 a e:Session ; rdfs:label "Session 1" .
+# --- Workflow choices ---------------------------------------------------------
 
-x:session-2 a e:Session ; rdfs:label "Session 2" .
+x:choice-deployment a e:WorkflowChoice ;
+    e:chosenFor x:deployment ;
+    e:chosenWorkflow e:DefaultWorkflow ;
+    e:effectiveFrom "2026-12-01T00:00:00Z"^^xsd:dateTime .
 
-x:session-3 a e:Session ; rdfs:label "Session 3" .
+x:choice-web a e:WorkflowChoice ;
+    e:chosenFor x:web ;
+    e:chosenWorkflow x:web-board ;
+    e:effectiveFrom "2026-12-05T00:00:00Z"^^xsd:dateTime .
 
-x:session-4 a e:Session ; rdfs:label "Session 4" .
+# --- Roles and seats ----------------------------------------------------------
+
+# The team's own reviewer role: a kind of the base reviewer role.
+x:qa-reviewer a e:Role ;
+    rdfs:label "QA reviewer" ;
+    rdfs:comment "Reviews a task by testing it on real devices." ;
+    e:specializes e:Reviewer .
 
 x:lead a e:Seat ;
     rdfs:label "Lead" ;
     e:ofRole e:Lead ;
     e:inDeployment x:deployment ;
-    e:scope x:deployment ;
-    e:holderMode e:Standing ;
-    e:answersTo x:product .
+    e:scope x:deployment .
 
-# Ben steers the mobile app live, so it keeps a standing holder.
 x:mobile-owner a e:Seat ;
     rdfs:label "Mobile app owner" ;
     e:ofRole e:StreamOwner ;
     e:inDeployment x:deployment ;
-    e:scope x:mobile ;
-    e:holderMode e:Standing ;
-    e:reportsTo x:lead .
+    e:scope x:mobile .
 
-# Nobody steers it live: empty between tasks.
 x:web-owner a e:Seat ;
     rdfs:label "Web app owner" ;
     e:ofRole e:StreamOwner ;
     e:inDeployment x:deployment ;
-    e:scope x:web ;
-    e:holderMode e:OnDemand ;
-    e:reportsTo x:lead .
-
-x:task-1 a e:Task ;
-    rdfs:label "Fix the sign-in redirect" ;
-    e:inStream x:web ;
-    e:statement "Fix the redirect loop after signing in with a magic link." ;
-    e:handedOutAt "2026-12-10T15:00:00Z"^^xsd:dateTime ;
-    e:onBehalfOf x:ben ;
-    e:handedOutBy x:web-owner ;
-    e:assignedTo x:worker-1 .
+    e:scope x:web .
 
 x:worker-1 a e:Seat ;
     rdfs:label "Worker on task 1" ;
     e:ofRole e:Worker ;
     e:inDeployment x:deployment ;
-    e:scope x:task-1 ;
-    e:holderMode e:OnDemand ;
-    e:reportsTo x:web-owner .
+    e:scope x:task-1 .
 
 x:review-1 a e:Seat ;
-    rdfs:label "Review of task 1" ;
-    e:ofRole e:Reviewer ;
+    rdfs:label "QA review of task 1" ;
+    e:ofRole x:qa-reviewer ;
     e:inDeployment x:deployment ;
-    e:scope x:task-1 ;
+    e:scope x:task-1 .
+
+x:worker-2 a e:Seat ;
+    rdfs:label "Worker on task 2" ;
+    e:ofRole e:Worker ;
+    e:inDeployment x:deployment ;
+    e:scope x:task-2 .
+
+# --- Seat settings: dated records --------------------------------------------
+
+x:settings-lead a e:SeatSettings ;
+    e:forSeat x:lead ;
+    e:effectiveFrom "2026-12-01T00:00:00Z"^^xsd:dateTime ;
+    e:holderMode e:Standing ;
+    e:answersTo x:product .
+
+# Ben steers the mobile app live, so it keeps a standing holder.
+x:settings-mobile-owner a e:SeatSettings ;
+    e:forSeat x:mobile-owner ;
+    e:effectiveFrom "2026-12-01T00:00:00Z"^^xsd:dateTime ;
+    e:holderMode e:Standing ;
+    e:reportsTo x:lead .
+
+# The web app owner seat was standing during the launch, then went on demand.
+x:settings-web-owner-1 a e:SeatSettings ;
+    e:forSeat x:web-owner ;
+    e:effectiveFrom "2026-12-01T00:00:00Z"^^xsd:dateTime ;
+    e:holderMode e:Standing ;
+    e:reportsTo x:lead .
+
+x:settings-web-owner-2 a e:SeatSettings ;
+    e:forSeat x:web-owner ;
+    e:effectiveFrom "2026-12-11T00:00:00Z"^^xsd:dateTime ;
+    e:holderMode e:OnDemand ;
+    e:reportsTo x:lead ;
+    e:replaces x:settings-web-owner-1 .
+
+x:settings-worker-1 a e:SeatSettings ;
+    e:forSeat x:worker-1 ;
+    e:effectiveFrom "2026-12-10T15:00:00Z"^^xsd:dateTime ;
     e:holderMode e:OnDemand ;
     e:reportsTo x:web-owner .
 
-x:promise-1 a e:Promise ;
-    rdfs:label "Sign-in fix for the lead" ;
-    e:madeBy x:web-owner ;
-    e:owedTo x:lead ;
-    e:aboutTask x:task-1 ;
-    e:statement "Deliver the sign-in redirect fix, reviewed." ;
-    e:openedAt "2026-12-10T15:00:00Z"^^xsd:dateTime .
+x:settings-review-1 a e:SeatSettings ;
+    e:forSeat x:review-1 ;
+    e:effectiveFrom "2026-12-10T15:00:00Z"^^xsd:dateTime ;
+    e:holderMode e:OnDemand ;
+    e:reportsTo x:web-owner .
 
-x:decision-1 a e:Decision ;
-    rdfs:label "The web app owner seat stays empty between tasks" ;
-    e:madeBy x:lead ;
-    e:statement "The web app owner seat is on demand." ;
-    e:replaces x:decision-0 ;
-    e:decidedAt "2026-12-11T00:00:00Z"^^xsd:dateTime ;
-    e:reason "Nobody steers the web app live." .
+x:settings-worker-2 a e:SeatSettings ;
+    e:forSeat x:worker-2 ;
+    e:effectiveFrom "2026-12-09T10:00:00Z"^^xsd:dateTime ;
+    e:holderMode e:OnDemand ;
+    e:reportsTo x:mobile-owner .
 
-x:decision-0 a e:Decision ;
-    rdfs:label "The web app owner seat keeps a standing holder" ;
-    e:madeBy x:lead ;
-    e:statement "The web app owner seat is standing." ;
-    e:decidedAt "2026-12-01T09:00:00Z"^^xsd:dateTime ;
-    e:reason "Ana was steering the web app live during the launch." .
+# --- Sessions and holdings ----------------------------------------------------
 
-x:promise-2 a e:Promise ;
-    rdfs:label "Plan for the product group" ;
-    e:madeBy x:lead ;
-    e:owedTo x:product ;
-    e:statement "Send the product group a one-page plan for approval." ;
-    e:openedAt "2026-12-10T18:00:00Z"^^xsd:dateTime .
+# Session 1 held the lead seat and crashed. It could not record its own end;
+# the factory recorded when it stopped, which ends its holding.
+x:session-1 a e:Session ;
+    rdfs:label "Session 1" ;
+    e:stoppedAt "2026-12-11T01:00:00Z"^^xsd:dateTime .
 
-# Kept: closing adds a record; nothing about the promise was changed.
-x:promise-3 a e:Promise ;
-    rdfs:label "Release notes for Ana" ;
-    e:madeBy x:lead ;
-    e:owedTo x:ana ;
-    e:statement "Send Ana the release notes for version 2." ;
-    e:openedAt "2026-12-08T10:00:00Z"^^xsd:dateTime ;
-    e:closedAt "2026-12-09T16:30:00Z"^^xsd:dateTime ;
-    e:howClosed "Sent." .
-# Holdings. The lead seat changed hands: session 1 held it and stopped, then
-# session 4 took it. What the seat owes and decided stayed with the seat.
+x:session-2 a e:Session ;
+    rdfs:label "Session 2" .
+
+x:session-3 a e:Session ;
+    rdfs:label "Session 3" .
+
+x:session-4 a e:Session ;
+    rdfs:label "Session 4" .
+
+x:session-5 a e:Session ;
+    rdfs:label "Session 5" .
+
+x:session-6 a e:Session ;
+    rdfs:label "Session 6" .
+
+x:session-7 a e:Session ;
+    rdfs:label "Session 7" .
+
+x:session-8 a e:Session ;
+    rdfs:label "Session 8" .
+
 x:holding-1 a e:Holding ;
     e:ofSeat x:lead ;
     e:bySession x:session-1 ;
-    e:startedAt "2026-12-09T08:00:00Z"^^xsd:dateTime ;
-    e:endedAt "2026-12-11T01:00:00Z"^^xsd:dateTime ;
-    e:howEnded "The session stopped." .
+    e:startedAt "2026-12-01T08:00:00Z"^^xsd:dateTime .
 
 x:holding-2 a e:Holding ;
     e:ofSeat x:lead ;
@@ -144,15 +184,56 @@ x:holding-2 a e:Holding ;
 x:holding-3 a e:Holding ;
     e:ofSeat x:mobile-owner ;
     e:bySession x:session-2 ;
-    e:startedAt "2026-12-10T09:00:00Z"^^xsd:dateTime .
+    e:startedAt "2026-12-08T09:00:00Z"^^xsd:dateTime .
 
 x:holding-4 a e:Holding ;
     e:ofSeat x:worker-1 ;
     e:bySession x:session-3 ;
     e:startedAt "2026-12-10T15:05:00Z"^^xsd:dateTime .
 
-# A task that came back, was reopened because the work was not done, and came
-# back again. Its worker seat emptied each time it closed.
+x:holding-5 a e:Holding ;
+    e:ofSeat x:worker-2 ;
+    e:bySession x:session-5 ;
+    e:startedAt "2026-12-09T10:05:00Z"^^xsd:dateTime ;
+    e:endedAt "2026-12-09T17:00:00Z"^^xsd:dateTime ;
+    e:endReason e:WorkDone .
+
+x:holding-6 a e:Holding ;
+    e:ofSeat x:worker-2 ;
+    e:bySession x:session-6 ;
+    e:startedAt "2026-12-10T09:05:00Z"^^xsd:dateTime ;
+    e:endedAt "2026-12-10T12:00:00Z"^^xsd:dateTime ;
+    e:endReason e:WorkDone ;
+    e:note "Delivered again after the task was reopened." .
+
+# The web app owner seat was held while it handed out task 1, then left empty.
+x:holding-7 a e:Holding ;
+    e:ofSeat x:web-owner ;
+    e:bySession x:session-7 ;
+    e:startedAt "2026-12-10T14:00:00Z"^^xsd:dateTime ;
+    e:endedAt "2026-12-10T15:10:00Z"^^xsd:dateTime ;
+    e:endReason e:WorkDone .
+
+# The lead seat's earlier decision was made by an earlier holder.
+x:holding-8 a e:Holding ;
+    e:ofSeat x:lead ;
+    e:bySession x:session-8 ;
+    e:startedAt "2026-11-30T09:00:00Z"^^xsd:dateTime ;
+    e:endedAt "2026-12-01T08:00:00Z"^^xsd:dateTime ;
+    e:endReason e:HandedOver .
+
+# --- Tasks --------------------------------------------------------------------
+
+x:task-1 a e:Task ;
+    rdfs:label "Fix the sign-in redirect" ;
+    e:inStream x:web ;
+    e:statement "Fix the redirect loop after signing in with a magic link." ;
+    e:handedOutAt "2026-12-10T15:00:00Z"^^xsd:dateTime ;
+    e:onBehalfOf x:ben ;
+    e:handedOutBy x:web-owner ;
+    e:assignedTo x:worker-1 ;
+    e:followsWorkflow x:web-board .
+
 x:task-2 a e:Task ;
     rdfs:label "Add dark mode to settings" ;
     e:inStream x:mobile ;
@@ -160,29 +241,13 @@ x:task-2 a e:Task ;
     e:handedOutAt "2026-12-09T10:00:00Z"^^xsd:dateTime ;
     e:onBehalfOf x:ana ;
     e:handedOutBy x:mobile-owner ;
-    e:assignedTo x:worker-2 .
+    e:assignedTo x:worker-2 ;
+    e:followsWorkflow e:DefaultWorkflow .
 
-x:worker-2 a e:Seat ;
-    rdfs:label "Worker on task 2" ;
-    e:ofRole e:Worker ;
-    e:inDeployment x:deployment ;
-    e:scope x:task-2 ;
-    e:holderMode e:OnDemand ;
-    e:reportsTo x:mobile-owner .
+# --- The web app's own board --------------------------------------------------
+# Backlog, doing, in review, done, dropped. Work goes to review before it is
+# done, and only the task's reviewer can approve it.
 
-x:session-5 a e:Session ;
-    rdfs:label "Session 5" .
-
-x:holding-5 a e:Holding ;
-    e:ofSeat x:worker-2 ;
-    e:bySession x:session-5 ;
-    e:startedAt "2026-12-09T10:05:00Z"^^xsd:dateTime ;
-    e:endedAt "2026-12-09T17:00:00Z"^^xsd:dateTime ;
-    e:howEnded "The task was delivered." .
-
-# The web app team runs its own board: backlog, doing, in review, done,
-# dropped. Work goes to review before it is done, and only a reviewer seat
-# can approve it. The mobile app uses the deployment's default workflow.
 x:web-board a e:Workflow ;
     rdfs:label "Web app board" ;
     e:hasState x:backlog, x:doing, x:in-review, x:done, x:dropped ;
@@ -213,40 +278,44 @@ x:pick-up a e:Transition ;
     rdfs:label "pick up" ;
     e:fromState x:backlog ;
     e:toState x:doing ;
-    e:allowedFor e:Worker .
+    e:allowedActor e:AssignedWorker .
 
 x:ask-review a e:Transition ;
     rdfs:label "ask for review" ;
     e:fromState x:doing ;
     e:toState x:in-review ;
-    e:allowedFor e:Worker ;
+    e:allowedActor e:AssignedWorker ;
     e:requires e:ReviewRequired, e:NoteRequired .
 
 x:approve a e:Transition ;
     rdfs:label "approve" ;
     e:fromState x:in-review ;
     e:toState x:done ;
-    e:allowedFor e:Reviewer ;
+    e:allowedActor e:TaskReviewer ;
     e:requires e:ResultRequired .
 
 x:send-back a e:Transition ;
     rdfs:label "send back" ;
     e:fromState x:in-review ;
     e:toState x:doing ;
-    e:allowedFor e:Reviewer ;
+    e:allowedActor e:TaskReviewer ;
     e:requires e:NoteRequired .
 
 x:reopen a e:Transition ;
     rdfs:label "reopen" ;
     e:fromState x:done ;
     e:toState x:doing ;
+    e:allowedActor e:HandingOutSeat, e:OnBehalfPerson ;
     e:requires e:NoteRequired .
 
 x:drop a e:Transition ;
     rdfs:label "drop" ;
     e:fromState x:backlog ;
     e:toState x:dropped ;
+    e:allowedActor e:HandingOutSeat ;
     e:requires e:NoteRequired .
+
+# --- State changes ------------------------------------------------------------
 
 # Task 1 on the web board: picked up, now in review.
 x:change-1-1 a e:StateChange ;
@@ -257,63 +326,112 @@ x:change-1-1 a e:StateChange ;
 
 x:change-1-2 a e:StateChange ;
     e:ofTask x:task-1 ;
-    e:fromState x:backlog ;
+    e:follows x:change-1-1 ;
+    e:viaTransition x:pick-up ;
     e:toState x:doing ;
     e:changedAt "2026-12-10T15:05:00Z"^^xsd:dateTime ;
     e:changedBy x:worker-1 .
 
 x:change-1-3 a e:StateChange ;
     e:ofTask x:task-1 ;
-    e:fromState x:doing ;
+    e:follows x:change-1-2 ;
+    e:viaTransition x:ask-review ;
     e:toState x:in-review ;
     e:changedAt "2026-12-10T16:30:00Z"^^xsd:dateTime ;
     e:changedBy x:worker-1 ;
     e:note "Redirect loop fixed; magic-link sign-in tested on desktop, not yet on mobile Safari." .
 
-# Task 2 on the default workflow: delivered, reopened, delivered again.
+# Task 2 on the default workflow: started, checkpoint, delivered, reopened by
+# Ana, delivered again.
 x:change-2-1 a e:StateChange ;
     e:ofTask x:task-2 ;
-    e:toState e:Open ;
+    e:toState e:Queued ;
     e:changedAt "2026-12-09T10:00:00Z"^^xsd:dateTime ;
     e:changedBy x:mobile-owner .
 
 x:change-2-2 a e:StateChange ;
     e:ofTask x:task-2 ;
-    e:fromState e:Open ;
+    e:follows x:change-2-1 ;
+    e:viaTransition e:StartWork ;
     e:toState e:Working ;
     e:changedAt "2026-12-09T10:05:00Z"^^xsd:dateTime ;
     e:changedBy x:worker-2 .
 
 x:change-2-3 a e:StateChange ;
     e:ofTask x:task-2 ;
-    e:fromState e:Working ;
+    e:follows x:change-2-2 ;
+    e:viaTransition e:Checkpoint ;
+    e:toState e:Working ;
+    e:changedAt "2026-12-09T13:00:00Z"^^xsd:dateTime ;
+    e:changedBy x:worker-2 ;
+    e:note "Switch added to the settings screen; saving the choice is next." .
+
+x:change-2-4 a e:StateChange ;
+    e:ofTask x:task-2 ;
+    e:follows x:change-2-3 ;
+    e:viaTransition e:Deliver ;
     e:toState e:Delivered ;
     e:changedAt "2026-12-09T17:00:00Z"^^xsd:dateTime ;
     e:changedBy x:worker-2 ;
     e:result "Merged: settings screen has a dark mode switch." .
 
-x:change-2-4 a e:StateChange ;
-    e:ofTask x:task-2 ;
-    e:fromState e:Delivered ;
-    e:toState e:Working ;
-    e:changedAt "2026-12-10T09:00:00Z"^^xsd:dateTime ;
-    e:changedBy x:mobile-owner ;
-    e:note "The switch resets to light mode after the app restarts." .
-
 x:change-2-5 a e:StateChange ;
     e:ofTask x:task-2 ;
-    e:fromState e:Working ;
+    e:follows x:change-2-4 ;
+    e:viaTransition e:Reopen ;
+    e:toState e:Working ;
+    e:changedAt "2026-12-10T09:00:00Z"^^xsd:dateTime ;
+    e:changedBy x:ana ;
+    e:note "The switch resets to light mode after the app restarts." .
+
+x:change-2-6 a e:StateChange ;
+    e:ofTask x:task-2 ;
+    e:follows x:change-2-5 ;
+    e:viaTransition e:Deliver ;
     e:toState e:Delivered ;
     e:changedAt "2026-12-10T12:00:00Z"^^xsd:dateTime ;
     e:changedBy x:worker-2 ;
     e:result "Merged: the dark mode setting is saved and survives restarts." .
 
-x:session-6 a e:Session ;
-    rdfs:label "Session 6" .
+# --- Promises and decisions ---------------------------------------------------
 
-x:holding-6 a e:Holding ;
-    e:ofSeat x:worker-2 ;
-    e:bySession x:session-6 ;
-    e:startedAt "2026-12-10T09:05:00Z"^^xsd:dateTime ;
-    e:endedAt "2026-12-10T12:00:00Z"^^xsd:dateTime ;
-    e:howEnded "The task was delivered again after it was reopened." .
+x:promise-1 a e:Promise ;
+    rdfs:label "Sign-in fix for the lead" ;
+    e:madeBy x:web-owner ;
+    e:owedTo x:lead ;
+    e:aboutTask x:task-1 ;
+    e:statement "Deliver the sign-in redirect fix, reviewed." ;
+    e:openedAt "2026-12-10T15:00:00Z"^^xsd:dateTime .
+
+# Made under the lead seat's crashed holder; still owed under the new one.
+x:promise-2 a e:Promise ;
+    rdfs:label "Plan for the product group" ;
+    e:madeBy x:lead ;
+    e:owedTo x:product ;
+    e:statement "Send the product group a one-page plan for approval." ;
+    e:openedAt "2026-12-10T18:00:00Z"^^xsd:dateTime .
+
+x:promise-3 a e:Promise ;
+    rdfs:label "Release notes for Ana" ;
+    e:madeBy x:lead ;
+    e:owedTo x:ana ;
+    e:statement "Send Ana the release notes for version 2." ;
+    e:openedAt "2026-12-08T10:00:00Z"^^xsd:dateTime ;
+    e:closedAt "2026-12-09T16:30:00Z"^^xsd:dateTime ;
+    e:closedAs e:PromiseKept ;
+    e:note "Sent." .
+
+x:decision-0 a e:Decision ;
+    rdfs:label "The web app owner seat keeps a standing holder" ;
+    e:madeBy x:lead ;
+    e:statement "The web app owner seat is standing." ;
+    e:decidedAt "2026-11-30T10:00:00Z"^^xsd:dateTime ;
+    e:reason "Ana was steering the web app live during the launch." .
+
+x:decision-1 a e:Decision ;
+    rdfs:label "The web app owner seat stays empty between tasks" ;
+    e:madeBy x:lead ;
+    e:statement "The web app owner seat is on demand." ;
+    e:replaces x:decision-0 ;
+    e:decidedAt "2026-12-11T00:00:00Z"^^xsd:dateTime ;
+    e:reason "Nobody steers the web app live." .

@@ -1,13 +1,15 @@
 # @ask     Who has held the lead seat, from when to when?
-# @expect  rows == 2
-# @from    Holdings are only added, so the seat's past holders stay on record next to the current one.
+# @expect  rows == 3
+# @from    Holdings are only added; a holding is over at its recorded end or when its session stopped.
 PREFIX e: <https://erden.sh/o/erden-sh/factory#>
 SELECT ?session ?started ?ended
 WHERE {
-    ?lead e:ofRole e:Lead .
+    ?seat e:ofRole / e:specializes* e:Lead .
 
-    ?h e:ofSeat ?lead ; e:bySession ?session ; e:startedAt ?started .
+    ?h e:ofSeat ?seat ; e:bySession ?session ; e:startedAt ?started .
 
-    OPTIONAL { ?h e:endedAt ?ended }
+    OPTIONAL { ?h e:endedAt ?recorded }
+    OPTIONAL { ?session e:stoppedAt ?stopped }
+    BIND(COALESCE(?recorded, ?stopped) AS ?ended)
 }
 ORDER BY ?started

@@ -1,6 +1,7 @@
-# @ask     Which seats keep a standing holder?
+# @ask     Which seats keep a standing holder now?
 # @expect  rows == 2
-# @from    The lead seat, and stream owner seats the owner steers live.
+# @from    Holder mode is a dated setting; the web app owner seat changed to on demand, so only the current record counts.
 PREFIX e: <https://erden.sh/o/erden-sh/factory#>
 SELECT ?seat
-WHERE { ?seat e:holderMode e:Standing }
+WHERE { ?settings e:forSeat ?seat .
+    FILTER NOT EXISTS { ?newer e:replaces ?settings } ?settings e:holderMode e:Standing . }

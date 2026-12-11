@@ -1,11 +1,10 @@
-# @ask     Is anything owed or decided by a session instead of a seat?
+# @ask     Is anything owed, decided or changed by a session instead of a seat or person?
 # @expect  rows == 0
 # @regime  asserted
-# @from    Handover test: if a promise or decision named a session, it would be lost when that session stops.
+# @from    If a promise, decision or state change named a session, it would be lost when that session stops.
 PREFIX e: <https://erden.sh/o/erden-sh/factory#>
 SELECT ?thing ?session
 WHERE {
-    ?thing e:madeBy ?session .
-
-    ?session a e:Session
+    { ?thing e:madeBy ?session } UNION { ?thing e:changedBy ?session }
+    ?session a e:Session .
 }

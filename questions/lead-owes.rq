@@ -4,8 +4,8 @@
 PREFIX e: <https://erden.sh/o/erden-sh/factory#>
 SELECT ?promise ?statement ?owedTo
 WHERE {
-    ?lead e:ofRole e:Lead .
+    ?seat e:ofRole / e:specializes* e:Lead .
 
-    ?promise a e:Promise ; e:madeBy ?lead ; e:statement ?statement ; e:owedTo ?owedTo .
+    ?promise e:madeBy ?seat ; e:statement ?statement ; e:owedTo ?owedTo .
     FILTER NOT EXISTS { ?promise e:closedAt ?closed }
 }

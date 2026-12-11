@@ -1,11 +1,12 @@
 # @ask     Which session holds the lead seat now?
 # @expect  rows == 1
-# @from    Handover test: the holder is the session of the seat's open holding; after a handover it is the new session.
+# @from    Handover test: the holder is the session of the holding that is not over; after the crash it is the new session.
 PREFIX e: <https://erden.sh/o/erden-sh/factory#>
 SELECT ?session
 WHERE {
-    ?lead e:ofRole e:Lead .
+    ?seat e:ofRole / e:specializes* e:Lead .
 
-    ?h e:ofSeat ?lead ; e:bySession ?session .
-    FILTER NOT EXISTS { ?h e:endedAt ?end }
+    ?h e:ofSeat ?seat ; e:bySession ?session .
+    FILTER NOT EXISTS { ?h e:endedAt ?ended }
+    FILTER NOT EXISTS { ?session e:stoppedAt ?stopped }
 }

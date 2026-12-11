@@ -1,13 +1,12 @@
 # @ask     Which tasks are still open, in which state, and which seat is waiting on each?
 # @expect  rows == 1
-# @from    A task's state is its latest state change; it is open while that state is not in the closed category.
+# @from    A task's state is the last change in its chain; it is open while that state is not in the closed category.
 PREFIX e: <https://erden.sh/o/erden-sh/factory#>
 SELECT ?task ?state ?waiting
 WHERE {
     ?task a e:Task ; e:handedOutBy ?waiting .
 
-    ?c e:ofTask ?task ; e:toState ?state ; e:changedAt ?at .
-    FILTER NOT EXISTS { ?later e:ofTask ?task ; e:changedAt ?laterAt .
-        FILTER(?laterAt > ?at) }
+    ?c e:ofTask ?task ; e:toState ?state .
+    FILTER NOT EXISTS { ?next e:follows ?c }
     FILTER NOT EXISTS { ?state e:inCategory e:Closed }
 }

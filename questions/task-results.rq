@@ -6,9 +6,8 @@ SELECT ?task ?state ?result
 WHERE {
     ?task a e:Task .
 
-    ?c e:ofTask ?task ; e:toState ?state ; e:changedAt ?at .
-    FILTER NOT EXISTS { ?later e:ofTask ?task ; e:changedAt ?laterAt .
-        FILTER(?laterAt > ?at) }
+    ?c e:ofTask ?task ; e:toState ?state .
+    FILTER NOT EXISTS { ?next e:follows ?c }
     ?state e:inCategory e:Closed .
 
     OPTIONAL { ?c e:result ?result }

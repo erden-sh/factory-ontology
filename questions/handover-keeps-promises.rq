@@ -1,16 +1,20 @@
 # @ask     Which promises did the lead seat make under an earlier holder that it still owes under the current one?
 # @expect  rows == 1
-# @from    Handover test: a promise made before a handover is still open after it, because it belongs to the seat.
+# @from    Handover test: a promise made before the crash is still open after it, because it belongs to the seat.
 PREFIX e: <https://erden.sh/o/erden-sh/factory#>
 SELECT ?promise ?before ?now
 WHERE {
-    ?lead e:ofRole e:Lead .
+    ?seat e:ofRole / e:specializes* e:Lead .
 
-    ?promise e:madeBy ?lead ; e:openedAt ?opened .
+    ?promise e:madeBy ?seat ; e:openedAt ?opened .
     FILTER NOT EXISTS { ?promise e:closedAt ?closed }
-    ?old e:ofSeat ?lead ; e:bySession ?before ; e:startedAt ?oldStart ; e:endedAt ?oldEnd .
-    FILTER(?opened >= ?oldStart && ?opened < ?oldEnd)
+    ?old e:ofSeat ?seat ; e:bySession ?before ; e:startedAt ?oldStart .
 
-    ?current e:ofSeat ?lead ; e:bySession ?now .
-    FILTER NOT EXISTS { ?current e:endedAt ?end }
+    OPTIONAL { ?old e:endedAt ?oldRecorded }
+    OPTIONAL { ?before e:stoppedAt ?oldStopped }
+    BIND(COALESCE(?oldRecorded, ?oldStopped) AS ?oldEnd)
+    FILTER(BOUND(?oldEnd) && ?opened >= ?oldStart && ?opened < ?oldEnd)
+    ?h e:ofSeat ?seat ; e:bySession ?now .
+    FILTER NOT EXISTS { ?h e:endedAt ?ended }
+    FILTER NOT EXISTS { ?now e:stoppedAt ?stopped }
 }

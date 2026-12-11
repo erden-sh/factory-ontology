@@ -1,0 +1,14 @@
+# @ask     For each open task, what did its last note say?
+# @expect  rows == 1
+# @from    The note on a state change is the minimum a replacement holder needs to see how far the work got.
+PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+SELECT ?task ?note
+WHERE {
+    ?task a e:Task .
+
+    ?c e:ofTask ?task ; e:toState ?state .
+    FILTER NOT EXISTS { ?next e:follows ?c }
+    FILTER NOT EXISTS { ?state e:inCategory e:Closed }
+    ?noted e:ofTask ?task ; e:note ?note .
+    FILTER NOT EXISTS { ?laterNoted e:ofTask ?task ; e:note ?n2 ; e:follows+ ?noted }
+}
