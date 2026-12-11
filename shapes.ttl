@@ -1,4 +1,4 @@
-@prefix e: <https://erden.sh/o/erden-sh/factory#> .
+@prefix e: <https://erden.sh/o/erden/factory#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix sx: <https://erden.sh/o/erden/shapes#> .
@@ -9,7 +9,7 @@
 # it. Rules read base roles through e:specializes and task states through
 # their category, so they hold for any team's own roles and workflows.
 
-e:Prefixes sh:declare [ sh:prefix "e" ; sh:namespace "https://erden.sh/o/erden-sh/factory#"^^xsd:anyURI ] .
+e:Prefixes sh:declare [ sh:prefix "e" ; sh:namespace "https://erden.sh/o/erden/factory#"^^xsd:anyURI ] .
 
 # --- What each thing must have ----------------------------------------------
 

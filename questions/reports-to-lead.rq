@@ -1,7 +1,7 @@
 # @ask     Which seats report to the lead seat now?
 # @expect  rows == 2
 # @from    Read from each seat's current settings: stream owner seats report to the lead.
-PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+PREFIX e: <https://erden.sh/o/erden/factory#>
 SELECT ?seat
 WHERE {
     ?lead e:ofRole / e:specializes* e:Lead .

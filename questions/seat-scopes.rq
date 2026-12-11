@@ -1,6 +1,6 @@
 # @ask     What does each seat cover?
 # @expect  rows == 6
 # @from    Every seat has exactly one scope: its deployment, stream or task.
-PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+PREFIX e: <https://erden.sh/o/erden/factory#>
 SELECT ?seat ?scope
 WHERE { ?seat e:scope ?scope }

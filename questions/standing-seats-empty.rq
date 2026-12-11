@@ -1,7 +1,7 @@
 # @ask     Which standing seats have no holder right now?
 # @expect  rows == 0
 # @from    A standing seat whose holder stopped needs a new holder; the lead seat was refilled after its session crashed.
-PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+PREFIX e: <https://erden.sh/o/erden/factory#>
 SELECT ?seat
 WHERE {
     ?settings e:forSeat ?seat .

@@ -1,7 +1,7 @@
 # @ask     Which of the lead seat's decisions still stand, whoever holds it?
 # @expect  rows == 1
 # @from    Decisions belong to the seat; a replaced decision stays on record but no longer stands.
-PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+PREFIX e: <https://erden.sh/o/erden/factory#>
 SELECT ?decision ?statement ?reason
 WHERE {
     ?seat e:ofRole / e:specializes* e:Lead .

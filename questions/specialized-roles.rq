@@ -1,7 +1,7 @@
 # @ask     Which seats have a team role, and which base role does it count as?
 # @expect  rows == 1
 # @from    A team role names the base role it is a kind of; rules treat its seats as seats of that base role.
-PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+PREFIX e: <https://erden.sh/o/erden/factory#>
 SELECT ?seat ?role ?base
 WHERE {
     ?seat e:ofRole ?role .

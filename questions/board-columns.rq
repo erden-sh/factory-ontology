@@ -1,7 +1,7 @@
 # @ask     Which column of its stream's own board is each task in?
 # @expect  rows == 1
 # @from    A stream can choose its own workflow; its states are the board's columns.
-PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+PREFIX e: <https://erden.sh/o/erden/factory#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 SELECT ?task ?column
 WHERE {

@@ -1,7 +1,7 @@
 # @ask     What does the lead seat owe right now, whoever holds it, and to whom?
 # @expect  rows == 1
 # @from    Handover test: open promises belong to the seat, so a new holder finds them unchanged.
-PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+PREFIX e: <https://erden.sh/o/erden/factory#>
 SELECT ?promise ?statement ?owedTo
 WHERE {
     ?seat e:ofRole / e:specializes* e:Lead .

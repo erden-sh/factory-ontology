@@ -1,7 +1,7 @@
 # @ask     Which seats lost their holder to a session that stopped without recording an end?
 # @expect  rows == 1
 # @from    A crashed session cannot record its own end; the factory records when it stopped, which ends its holding.
-PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+PREFIX e: <https://erden.sh/o/erden/factory#>
 SELECT ?seat ?session ?stopped
 WHERE {
     ?h e:ofSeat ?seat ; e:bySession ?session .

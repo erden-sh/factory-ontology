@@ -1,9 +1,9 @@
 lockfileVersion: 1
 registryOrigin: "https://registry.erden.sh"
-manifestDependencySha256: "f58d8100bad7b03bd4594eb96a4f3e3b09902d351553caf8c9ea03b12622046b"
+manifestDependencySha256: "a3e8c944f6b18b87dd10f032962e190d892165d8d84826d42d7c3b0bd76f3fda"
 root:
-  canonicalIri: "https://erden.sh/o/erden-sh/factory"
-  alias: "@erden-sh/factory"
+  canonicalIri: "https://erden.sh/o/erden/factory"
+  alias: "@erden/factory"
 directDependencies:
   - identifier: "@erden/dcmi-terms"
     requested: "^2020.1.20"

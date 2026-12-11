@@ -1,7 +1,7 @@
 # @ask     What is the dark mode task's full chain of states?
 # @expect  rows == 6
 # @from    State changes are only added: started, checkpoint, delivered, reopened and delivered again, every step on record.
-PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+PREFIX e: <https://erden.sh/o/erden/factory#>
 SELECT ?at ?to ?via ?by
 WHERE {
     ?task e:statement "Add a dark mode switch to the settings screen." .

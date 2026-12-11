@@ -1,7 +1,7 @@
 # @ask     How has the web app owner seat's holder mode changed over time?
 # @expect  rows == 2
 # @from    Settings are dated records; a change adds a record that replaces the last, so the earlier one stays readable.
-PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+PREFIX e: <https://erden.sh/o/erden/factory#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 SELECT ?mode ?from
 WHERE {

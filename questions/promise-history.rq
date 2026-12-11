@@ -1,7 +1,7 @@
 # @ask     What has the lead seat promised, and how did each closed one end?
 # @expect  rows == 2
 # @from    A kept promise stays on record with when it closed and how: kept or withdrawn.
-PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+PREFIX e: <https://erden.sh/o/erden/factory#>
 SELECT ?promise ?opened ?closed ?how
 WHERE {
     ?seat e:ofRole / e:specializes* e:Lead .

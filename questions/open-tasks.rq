@@ -1,7 +1,7 @@
 # @ask     Which tasks are still open, in which state, and which seat is waiting on each?
 # @expect  rows == 1
 # @from    A task's state is the last change in its chain; it is open while that state is not in the closed category.
-PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+PREFIX e: <https://erden.sh/o/erden/factory#>
 SELECT ?task ?state ?waiting
 WHERE {
     ?task a e:Task ; e:handedOutBy ?waiting .

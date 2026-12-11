@@ -1,7 +1,7 @@
 # @ask     Which seats have no holder right now and may still need one?
 # @expect  rows == 2
 # @from    A seat whose holding ended, or whose holder's session stopped, is empty, which is normal; a seat scoped to a task that is closed is done, not waiting.
-PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+PREFIX e: <https://erden.sh/o/erden/factory#>
 SELECT ?seat
 WHERE {
     ?seat a e:Seat .

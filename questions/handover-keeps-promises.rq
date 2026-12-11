@@ -1,7 +1,7 @@
 # @ask     Which promises did the lead seat make under an earlier holder that it still owes under the current one?
 # @expect  rows == 1
 # @from    Handover test: a promise made before the crash is still open after it, because it belongs to the seat.
-PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+PREFIX e: <https://erden.sh/o/erden/factory#>
 SELECT ?promise ?before ?now
 WHERE {
     ?seat e:ofRole / e:specializes* e:Lead .

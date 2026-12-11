@@ -1,7 +1,7 @@
 # @ask     Which tasks are closed now, and what did they bring back?
 # @expect  rows == 1
 # @from    The result is on the state change that closed the task, so a new holder can see what was already done.
-PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+PREFIX e: <https://erden.sh/o/erden/factory#>
 SELECT ?task ?state ?result
 WHERE {
     ?task a e:Task .

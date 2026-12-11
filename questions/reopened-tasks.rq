@@ -1,7 +1,7 @@
 # @ask     Which tasks were reopened after they closed, by whom and why?
 # @expect  rows == 1
 # @from    Reopening is a move from a closed state back to an open one; a person can make it directly.
-PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+PREFIX e: <https://erden.sh/o/erden/factory#>
 SELECT ?task ?by ?note
 WHERE {
     ?c e:ofTask ?task ; e:follows ?prev ; e:toState ?to ; e:changedBy ?by .
