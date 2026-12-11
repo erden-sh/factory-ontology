@@ -1,0 +1,6 @@
+# @ask     Which session holds the lead seat now?
+# @expect  rows == 1
+# @from    Handover test: a seat has at most one holder; after a handover it is the new session.
+PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+SELECT ?session
+WHERE { ?lead e:ofRole e:Lead ; e:heldBy ?session }

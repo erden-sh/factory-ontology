@@ -1,0 +1,13 @@
+# @ask     What has the lead seat promised, kept or still owes, over time?
+# @expect  rows == 2
+# @regime  asserted
+# @from    Records are only added: a kept promise is still there, with when and how it closed.
+PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+SELECT ?promise ?opened ?closed
+WHERE {
+    ?lead e:ofRole e:Lead .
+
+    ?promise e:madeBy ?lead ; e:openedAt ?opened .
+
+    OPTIONAL { ?promise e:closedAt ?closed }
+}

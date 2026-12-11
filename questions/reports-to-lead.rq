@@ -1,0 +1,8 @@
+# @ask     Which seats report to the lead seat?
+# @expect  rows == 2
+# @from    Stream owner seats report to the lead (sample data).
+PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+SELECT ?seat
+WHERE { ?lead e:ofRole e:Lead .
+
+    ?seat e:reportsTo ?lead }

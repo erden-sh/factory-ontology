@@ -1,0 +1,6 @@
+# @ask     Which seats keep a standing holder?
+# @expect  rows == 2
+# @from    The lead seat, and stream owner seats the owner steers live.
+PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+SELECT ?seat
+WHERE { ?seat e:holderMode e:Standing }
