@@ -1,0 +1,13 @@
+# @ask     What is the dark mode task's full history of states?
+# @expect  rows == 5
+# @from    State changes are only added: a delivered, reopened and redelivered task keeps every step on record.
+PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+SELECT ?at ?from ?to ?by
+WHERE {
+    ?task e:statement "Add a dark mode switch to the settings screen." .
+
+    ?c e:ofTask ?task ; e:toState ?to ; e:changedAt ?at ; e:changedBy ?by .
+
+    OPTIONAL { ?c e:fromState ?from }
+}
+ORDER BY ?at

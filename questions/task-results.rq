@@ -1,6 +1,15 @@
-# @ask     Which tasks came back, with what outcome and result?
+# @ask     Which tasks are closed now, and what did they bring back?
 # @expect  rows == 1
-# @from    Closing a task records its outcome and result, so a new holder can see what was already done.
+# @from    The result is on the state change that closed the task, so a new holder can see what was already done.
 PREFIX e: <https://erden.sh/o/erden-sh/factory#>
-SELECT ?task ?outcome ?result
-WHERE { ?task e:taskClosedAt ?closed ; e:outcome ?outcome ; e:result ?result }
+SELECT ?task ?state ?result
+WHERE {
+    ?task a e:Task .
+
+    ?c e:ofTask ?task ; e:toState ?state ; e:changedAt ?at .
+    FILTER NOT EXISTS { ?later e:ofTask ?task ; e:changedAt ?laterAt .
+        FILTER(?laterAt > ?at) }
+    ?state e:inCategory e:Closed .
+
+    OPTIONAL { ?c e:result ?result }
+}

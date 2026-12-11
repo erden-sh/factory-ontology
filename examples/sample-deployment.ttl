@@ -9,7 +9,8 @@
 
 x:deployment a e:Deployment ;
     rdfs:label "Sample deployment" ;
-    e:hasMember x:ana, x:ben, x:product .
+    e:hasMember x:ana, x:ben, x:product ;
+    e:usesWorkflow e:DefaultWorkflow .
 
 x:ana a e:Person ;
     rdfs:label "Ana" ;
@@ -21,7 +22,10 @@ x:ben a e:Person ;
 x:product a e:Group ;
     rdfs:label "Product" .
 
-x:web a e:Stream ; rdfs:label "Web app" ; e:inDeployment x:deployment .
+x:web a e:Stream ;
+    rdfs:label "Web app" ;
+    e:inDeployment x:deployment ;
+    e:usesWorkflow x:web-board .
 
 x:mobile a e:Stream ; rdfs:label "Mobile app" ; e:inDeployment x:deployment .
 
@@ -146,8 +150,9 @@ x:holding-4 a e:Holding ;
     e:ofSeat x:worker-1 ;
     e:bySession x:session-3 ;
     e:startedAt "2026-12-10T15:05:00Z"^^xsd:dateTime .
-# A task that already came back: delivered, with its result. Its worker seat
-# closed with it, so its holding ended.
+
+# A task that came back, was reopened because the work was not done, and came
+# back again. Its worker seat emptied each time it closed.
 x:task-2 a e:Task ;
     rdfs:label "Add dark mode to settings" ;
     e:inStream x:mobile ;
@@ -155,10 +160,7 @@ x:task-2 a e:Task ;
     e:handedOutAt "2026-12-09T10:00:00Z"^^xsd:dateTime ;
     e:onBehalfOf x:ana ;
     e:handedOutBy x:mobile-owner ;
-    e:assignedTo x:worker-2 ;
-    e:taskClosedAt "2026-12-09T17:00:00Z"^^xsd:dateTime ;
-    e:outcome e:Delivered ;
-    e:result "Merged: settings screen has a dark mode switch." .
+    e:assignedTo x:worker-2 .
 
 x:worker-2 a e:Seat ;
     rdfs:label "Worker on task 2" ;
@@ -177,3 +179,141 @@ x:holding-5 a e:Holding ;
     e:startedAt "2026-12-09T10:05:00Z"^^xsd:dateTime ;
     e:endedAt "2026-12-09T17:00:00Z"^^xsd:dateTime ;
     e:howEnded "The task was delivered." .
+
+# The web app team runs its own board: backlog, doing, in review, done,
+# dropped. Work goes to review before it is done, and only a reviewer seat
+# can approve it. The mobile app uses the deployment's default workflow.
+x:web-board a e:Workflow ;
+    rdfs:label "Web app board" ;
+    e:hasState x:backlog, x:doing, x:in-review, x:done, x:dropped ;
+    e:initialState x:backlog ;
+    e:hasTransition x:pick-up, x:ask-review, x:approve, x:send-back, x:reopen, x:drop .
+
+x:backlog a e:TaskState ;
+    rdfs:label "Backlog" ;
+    e:inCategory e:NotStarted .
+
+x:doing a e:TaskState ;
+    rdfs:label "Doing" ;
+    e:inCategory e:InProgress .
+
+x:in-review a e:TaskState ;
+    rdfs:label "In review" ;
+    e:inCategory e:InProgress .
+
+x:done a e:TaskState ;
+    rdfs:label "Done" ;
+    e:inCategory e:Closed .
+
+x:dropped a e:TaskState ;
+    rdfs:label "Dropped" ;
+    e:inCategory e:Closed .
+
+x:pick-up a e:Transition ;
+    rdfs:label "pick up" ;
+    e:fromState x:backlog ;
+    e:toState x:doing ;
+    e:allowedFor e:Worker .
+
+x:ask-review a e:Transition ;
+    rdfs:label "ask for review" ;
+    e:fromState x:doing ;
+    e:toState x:in-review ;
+    e:allowedFor e:Worker ;
+    e:requires e:ReviewRequired, e:NoteRequired .
+
+x:approve a e:Transition ;
+    rdfs:label "approve" ;
+    e:fromState x:in-review ;
+    e:toState x:done ;
+    e:allowedFor e:Reviewer ;
+    e:requires e:ResultRequired .
+
+x:send-back a e:Transition ;
+    rdfs:label "send back" ;
+    e:fromState x:in-review ;
+    e:toState x:doing ;
+    e:allowedFor e:Reviewer ;
+    e:requires e:NoteRequired .
+
+x:reopen a e:Transition ;
+    rdfs:label "reopen" ;
+    e:fromState x:done ;
+    e:toState x:doing ;
+    e:requires e:NoteRequired .
+
+x:drop a e:Transition ;
+    rdfs:label "drop" ;
+    e:fromState x:backlog ;
+    e:toState x:dropped ;
+    e:requires e:NoteRequired .
+
+# Task 1 on the web board: picked up, now in review.
+x:change-1-1 a e:StateChange ;
+    e:ofTask x:task-1 ;
+    e:toState x:backlog ;
+    e:changedAt "2026-12-10T15:00:00Z"^^xsd:dateTime ;
+    e:changedBy x:web-owner .
+
+x:change-1-2 a e:StateChange ;
+    e:ofTask x:task-1 ;
+    e:fromState x:backlog ;
+    e:toState x:doing ;
+    e:changedAt "2026-12-10T15:05:00Z"^^xsd:dateTime ;
+    e:changedBy x:worker-1 .
+
+x:change-1-3 a e:StateChange ;
+    e:ofTask x:task-1 ;
+    e:fromState x:doing ;
+    e:toState x:in-review ;
+    e:changedAt "2026-12-10T16:30:00Z"^^xsd:dateTime ;
+    e:changedBy x:worker-1 ;
+    e:note "Redirect loop fixed; magic-link sign-in tested on desktop, not yet on mobile Safari." .
+
+# Task 2 on the default workflow: delivered, reopened, delivered again.
+x:change-2-1 a e:StateChange ;
+    e:ofTask x:task-2 ;
+    e:toState e:Open ;
+    e:changedAt "2026-12-09T10:00:00Z"^^xsd:dateTime ;
+    e:changedBy x:mobile-owner .
+
+x:change-2-2 a e:StateChange ;
+    e:ofTask x:task-2 ;
+    e:fromState e:Open ;
+    e:toState e:Working ;
+    e:changedAt "2026-12-09T10:05:00Z"^^xsd:dateTime ;
+    e:changedBy x:worker-2 .
+
+x:change-2-3 a e:StateChange ;
+    e:ofTask x:task-2 ;
+    e:fromState e:Working ;
+    e:toState e:Delivered ;
+    e:changedAt "2026-12-09T17:00:00Z"^^xsd:dateTime ;
+    e:changedBy x:worker-2 ;
+    e:result "Merged: settings screen has a dark mode switch." .
+
+x:change-2-4 a e:StateChange ;
+    e:ofTask x:task-2 ;
+    e:fromState e:Delivered ;
+    e:toState e:Working ;
+    e:changedAt "2026-12-10T09:00:00Z"^^xsd:dateTime ;
+    e:changedBy x:mobile-owner ;
+    e:note "The switch resets to light mode after the app restarts." .
+
+x:change-2-5 a e:StateChange ;
+    e:ofTask x:task-2 ;
+    e:fromState e:Working ;
+    e:toState e:Delivered ;
+    e:changedAt "2026-12-10T12:00:00Z"^^xsd:dateTime ;
+    e:changedBy x:worker-2 ;
+    e:result "Merged: the dark mode setting is saved and survives restarts." .
+
+x:session-6 a e:Session ;
+    rdfs:label "Session 6" .
+
+x:holding-6 a e:Holding ;
+    e:ofSeat x:worker-2 ;
+    e:bySession x:session-6 ;
+    e:startedAt "2026-12-10T09:05:00Z"^^xsd:dateTime ;
+    e:endedAt "2026-12-10T12:00:00Z"^^xsd:dateTime ;
+    e:howEnded "The task was delivered again after it was reopened." .

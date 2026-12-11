@@ -168,7 +168,7 @@ e:Reviewer a e:Role ;
 
 e:Task a owl:Class ;
     rdfs:label "task" ;
-    rdfs:comment "Work handed from one seat to another, in one stream, on behalf of one person. It says what is to be done and when it was handed out, and brings its result back to the seat that handed it out; a handover is a task, not a chat message. A task is open until it is closed. Closing adds when, with which outcome and, when delivered, the result; nothing about the task is changed, so a replacement holder can always tell what is still open, what came back and what was dropped. When a task closes, its worker seat closes with it: the seat keeps its record but has no holder again." .
+    rdfs:comment "Work handed from one seat to another, in one stream, on behalf of one person. It says what is to be done and when it was handed out, and brings its result back to the seat that handed it out; a handover is a task, not a chat message. Its state is kept as a log of state changes: the current state is the latest change, and every earlier state stays on record. A task can close and later reopen when its work turns out not to be done." .
 
 e:inStream a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "in stream" ;
@@ -181,36 +181,6 @@ e:handedOutAt a owl:DatatypeProperty, owl:FunctionalProperty ;
     rdfs:comment "When the task was handed out." ;
     rdfs:domain e:Task ;
     rdfs:range xsd:dateTime .
-
-e:taskClosedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
-    rdfs:label "task closed at" ;
-    rdfs:comment "When the task closed: its result came back, or it was withdrawn. A task without it is open." ;
-    rdfs:domain e:Task ;
-    rdfs:range xsd:dateTime .
-
-e:outcome a owl:ObjectProperty, owl:FunctionalProperty ;
-    rdfs:label "outcome" ;
-    rdfs:comment "How a closed task ended: delivered or withdrawn." ;
-    rdfs:domain e:Task ;
-    rdfs:range e:TaskOutcome .
-
-e:result a owl:DatatypeProperty, owl:FunctionalProperty ;
-    rdfs:label "result" ;
-    rdfs:comment "What a delivered task brought back, in plain words or as a link to it; for a withdrawn task, why it was dropped." ;
-    rdfs:domain e:Task ;
-    rdfs:range xsd:string .
-
-e:TaskOutcome a owl:Class ;
-    rdfs:label "task outcome" ;
-    rdfs:comment "How a closed task ended." .
-
-e:Delivered a e:TaskOutcome ;
-    rdfs:label "delivered" ;
-    rdfs:comment "The work was done and its result came back to the seat that handed it out." .
-
-e:Withdrawn a e:TaskOutcome ;
-    rdfs:label "withdrawn" ;
-    rdfs:comment "The task was dropped before it was done. Its result says why." .
 
 e:onBehalfOf a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "on behalf of" ;
@@ -306,6 +276,204 @@ e:reason a owl:DatatypeProperty ;
     rdfs:domain e:Decision ;
     rdfs:range xsd:string .
 
+# --- Task states and workflows ----------------------------------------------
+# The base layer fixes three state categories and the vocabulary for states,
+# transitions and the rules on them. A deployment, or a higher-level ontology
+# for one team, defines its own states and transitions with this vocabulary;
+# generic tooling checks every task against them by reading only these terms.
+
+e:StateCategory a owl:Class ;
+    rdfs:label "state category" ;
+    rdfs:comment "One of three fixed groups every task state belongs to: not started, in progress or closed. Rules that must work for every team read the category, never a team's own state names." .
+
+e:NotStarted a e:StateCategory ;
+    rdfs:label "not started" ;
+    rdfs:comment "Nobody is working on the task yet." .
+
+e:InProgress a e:StateCategory ;
+    rdfs:label "in progress" ;
+    rdfs:comment "The task is being worked on, reviewed or waited on." .
+
+e:Closed a e:StateCategory ;
+    rdfs:label "closed" ;
+    rdfs:comment "The task is finished or dropped for now. Its worker seat has no holder while the task is closed. A closed task can reopen if a transition allows it." .
+
+e:TaskState a owl:Class ;
+    rdfs:label "task state" ;
+    rdfs:comment "A state a task can be in, such as Open, In review or Done; on a kanban board, a column. Each belongs to one category. Deployments and higher-level ontologies define their own." .
+
+e:inCategory a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "in category" ;
+    rdfs:comment "The category this state belongs to." ;
+    rdfs:domain e:TaskState ;
+    rdfs:range e:StateCategory .
+
+e:Workflow a owl:Class ;
+    rdfs:label "workflow" ;
+    rdfs:comment "A set of task states and the transitions allowed between them, with the state a new task starts in. A deployment uses one workflow; a stream can use its own instead, like a board with its own columns." .
+
+e:hasState a owl:ObjectProperty ;
+    rdfs:label "has state" ;
+    rdfs:comment "A state that is part of this workflow." ;
+    rdfs:domain e:Workflow ;
+    rdfs:range e:TaskState .
+
+e:initialState a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "initial state" ;
+    rdfs:comment "The state a new task starts in under this workflow." ;
+    rdfs:domain e:Workflow ;
+    rdfs:range e:TaskState .
+
+e:hasTransition a owl:ObjectProperty ;
+    rdfs:label "has transition" ;
+    rdfs:comment "A move between states that this workflow allows." ;
+    rdfs:domain e:Workflow ;
+    rdfs:range e:Transition .
+
+e:usesWorkflow a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "uses workflow" ;
+    rdfs:comment "The workflow tasks follow here. A stream's own workflow takes the place of its deployment's." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( e:Deployment e:Stream ) ] ;
+    rdfs:range e:Workflow .
+
+e:Transition a owl:Class ;
+    rdfs:label "transition" ;
+    rdfs:comment "An allowed move of a task from one state to another, with the rules that move must meet. A move no transition allows is not allowed. Reopening is a transition from a closed state back to an open one; a team that never reopens defines none." .
+
+e:fromState a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "from state" ;
+    rdfs:comment "The state a transition or state change starts from." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( e:Transition e:StateChange ) ] ;
+    rdfs:range e:TaskState .
+
+e:toState a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "to state" ;
+    rdfs:comment "The state a transition or state change leads to." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( e:Transition e:StateChange ) ] ;
+    rdfs:range e:TaskState .
+
+e:allowedFor a owl:ObjectProperty ;
+    rdfs:label "allowed for" ;
+    rdfs:comment "A role whose seats may make this move. When a transition names roles, only seats of those roles may make it; when it names none, any seat may." ;
+    rdfs:domain e:Transition ;
+    rdfs:range e:Role .
+
+e:requires a owl:ObjectProperty ;
+    rdfs:label "requires" ;
+    rdfs:comment "A requirement every state change through this transition must meet." ;
+    rdfs:domain e:Transition ;
+    rdfs:range e:Requirement .
+
+e:Requirement a owl:Class ;
+    rdfs:label "requirement" ;
+    rdfs:comment "A condition a state change must meet to go through a transition. This layer defines a few that generic tooling enforces. A higher-level ontology adds its own as new individuals of this class, each with a SHACL shape that targets state changes through transitions requiring it; tooling runs those shapes the same way." .
+
+e:NoteRequired a e:Requirement ;
+    rdfs:label "note required" ;
+    rdfs:comment "The state change must carry a note, for example why a task is being reopened or dropped." .
+
+e:ResultRequired a e:Requirement ;
+    rdfs:label "result required" ;
+    rdfs:comment "The state change must carry the task's result: what came back, in plain words or as a link." .
+
+e:ReviewRequired a e:Requirement ;
+    rdfs:label "review required" ;
+    rdfs:comment "The task must have a reviewer seat before the change is made." .
+
+e:StateChange a owl:Class ;
+    rdfs:label "state change" ;
+    rdfs:comment "One move of one task from a state to another: when, by which seat, and with an optional note and result. State changes are only added, never changed or removed; the task's current state is the target of its latest change. The first change of a task has no from-state and leads to its workflow's initial state. The note is the minimum a replacement holder needs to see how far the work got; richer progress records, comments and threads belong in a higher-level ontology." .
+
+e:ofTask a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "of task" ;
+    rdfs:comment "The task this state change moves." ;
+    rdfs:domain e:StateChange ;
+    rdfs:range e:Task .
+
+e:changedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "changed at" ;
+    rdfs:comment "When the state change happened." ;
+    rdfs:domain e:StateChange ;
+    rdfs:range xsd:dateTime .
+
+e:changedBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "changed by" ;
+    rdfs:comment "The seat that made the state change; never a session." ;
+    rdfs:domain e:StateChange ;
+    rdfs:range e:Seat .
+
+e:note a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "note" ;
+    rdfs:comment "Why the change was made, or how far the work got, in plain words." ;
+    rdfs:domain e:StateChange ;
+    rdfs:range xsd:string .
+
+e:result a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "result" ;
+    rdfs:comment "What the task brought back, in plain words or as a link." ;
+    rdfs:domain e:StateChange ;
+    rdfs:range xsd:string .
+
+# The default workflow, for deployments that don't define their own.
+e:DefaultWorkflow a e:Workflow ;
+    rdfs:label "default workflow" ;
+    rdfs:comment "Open, working, then delivered or withdrawn. A delivered task can reopen with a note." ;
+    e:hasState e:Open, e:Working, e:Delivered, e:Withdrawn ;
+    e:initialState e:Open ;
+    e:hasTransition e:StartWork, e:Deliver, e:WithdrawOpen, e:WithdrawWorking, e:Reopen .
+
+e:Open a e:TaskState ;
+    rdfs:label "open" ;
+    rdfs:comment "Handed out; nobody has started." ;
+    e:inCategory e:NotStarted .
+
+e:Working a e:TaskState ;
+    rdfs:label "working" ;
+    rdfs:comment "Being worked on." ;
+    e:inCategory e:InProgress .
+
+e:Delivered a e:TaskState ;
+    rdfs:label "delivered" ;
+    rdfs:comment "Done; the result came back to the seat that handed the task out." ;
+    e:inCategory e:Closed .
+
+e:Withdrawn a e:TaskState ;
+    rdfs:label "withdrawn" ;
+    rdfs:comment "Dropped before it was done." ;
+    e:inCategory e:Closed .
+
+e:StartWork a e:Transition ;
+    rdfs:label "start work" ;
+    e:fromState e:Open ;
+    e:toState e:Working ;
+    e:allowedFor e:Worker .
+
+e:Deliver a e:Transition ;
+    rdfs:label "deliver" ;
+    e:fromState e:Working ;
+    e:toState e:Delivered ;
+    e:allowedFor e:Worker ;
+    e:requires e:ResultRequired .
+
+e:WithdrawOpen a e:Transition ;
+    rdfs:label "withdraw before work starts" ;
+    e:fromState e:Open ;
+    e:toState e:Withdrawn ;
+    e:requires e:NoteRequired .
+
+e:WithdrawWorking a e:Transition ;
+    rdfs:label "withdraw during work" ;
+    e:fromState e:Working ;
+    e:toState e:Withdrawn ;
+    e:requires e:NoteRequired .
+
+e:Reopen a e:Transition ;
+    rdfs:label "reopen" ;
+    rdfs:comment "The delivered work turned out not to be done." ;
+    e:fromState e:Delivered ;
+    e:toState e:Working ;
+    e:requires e:NoteRequired .
+
 # --- Holders: standing or on demand ----------------------------------------
 
 e:HolderMode a owl:Class ;
@@ -337,4 +505,4 @@ e:holderMode a owl:ObjectProperty, owl:FunctionalProperty ;
 [  ]
 
 a owl:AllDisjointClasses ;
-    owl:members ( e:Deployment e:Person e:Group e:Stream e:Role e:Seat e:Session e:Task e:Promise e:Decision e:Holding e:HolderMode e:TaskOutcome ) .
+    owl:members ( e:Deployment e:Person e:Group e:Stream e:Role e:Seat e:Session e:Task e:Promise e:Decision e:Holding e:HolderMode e:StateCategory e:TaskState e:Workflow e:Transition e:Requirement e:StateChange ) .

@@ -1,9 +1,13 @@
-# @ask     Which tasks are still open, what do they ask for, and which seat is waiting on each?
+# @ask     Which tasks are still open, in which state, and which seat is waiting on each?
 # @expect  rows == 1
-# @from    A task is open until it is closed; the seat that handed it out is waiting on its result.
+# @from    A task's state is its latest state change; it is open while that state is not in the closed category.
 PREFIX e: <https://erden.sh/o/erden-sh/factory#>
-SELECT ?task ?statement ?waiting
+SELECT ?task ?state ?waiting
 WHERE {
-    ?task a e:Task ; e:statement ?statement ; e:handedOutBy ?waiting .
-    FILTER NOT EXISTS { ?task e:taskClosedAt ?closed }
+    ?task a e:Task ; e:handedOutBy ?waiting .
+
+    ?c e:ofTask ?task ; e:toState ?state ; e:changedAt ?at .
+    FILTER NOT EXISTS { ?later e:ofTask ?task ; e:changedAt ?laterAt .
+        FILTER(?laterAt > ?at) }
+    FILTER NOT EXISTS { ?state e:inCategory e:Closed }
 }

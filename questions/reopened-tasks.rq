@@ -1,0 +1,11 @@
+# @ask     Which tasks were reopened after they closed, and why?
+# @expect  rows == 1
+# @from    Reopening is a move from a closed state back to an open one; the transition requires a note saying why.
+PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+SELECT ?task ?note
+WHERE {
+    ?c e:ofTask ?task ; e:fromState ?from ; e:toState ?to ; e:note ?note .
+
+    ?from e:inCategory e:Closed .
+    FILTER NOT EXISTS { ?to e:inCategory e:Closed }
+}
