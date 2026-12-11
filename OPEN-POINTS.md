@@ -1,0 +1,34 @@
+# Open points
+
+Things this ontology works around, leaves open on purpose, or doesn't know yet. Each entry says how we know, what we do today, and what changes when it's resolved. Update an entry when its status changes; don't delete it until the change is made in the ontology.
+
+## Erden can't do this yet
+
+Checked against Erden CLI 0.2.2 (`erden check . --offline`). Erden reports each as "outside what Erden reasons over yet".
+
+| Gap | How we know | What we do today | When Erden supports it | Tracking |
+| --- | --- | --- | --- | --- |
+| `owl:AllDifferent`, `owl:differentFrom`, `owl:sameAs` are not reasoned | `unreasoned/owl:AllDifferent` finding on an `owl:AllDifferent` axiom | Not stated. SHACL `sh:maxCount 1` and `sh:in` catch the data mistakes that would make two members of a fixed set the same (base roles, state categories, holder modes, holding ends, promise outcomes, actors, default states) | State each fixed set as `owl:AllDifferent` in `ontology.ttl` | [erden-sh/erden#65](https://github.com/erden-sh/erden/issues/65) |
+| Anonymous individuals (blank nodes) are refused | `CHECK_OUTSIDE_PROFILE` (`anonymous-individual`) on `[] a e:Seat …` | Data must name every individual. Rules compare nodes with `sameTerm`, not `STR`, so they already handle blank nodes | Nothing to change in the rules; drop this note | [erden-sh/erden#66](https://github.com/erden-sh/erden/issues/66) |
+| `xsd:dateTimeStamp` is unsupported | `unreasoned/unsupported-datatype` on ranges and literals | Timestamps are `xsd:dateTime`. **A timestamp without a time zone means UTC.** Writers should always add one (`Z` for UTC); the sample does | Switch every timestamp range to `xsd:dateTimeStamp` so a missing time zone is an error | [erden-sh/erden#67](https://github.com/erden-sh/erden/issues/67) |
+| Exact and minimum cardinalities are refused | `OUTSIDE_PROFILE` on `owl:cardinality` / `owl:minCardinality` | OWL states "at most one" (functional properties); "exactly one" and "at least one" are SHACL `sh:minCount` in `shapes.ttl` | Add the matching restrictions to `ontology.ttl` | [erden-sh/erden#68](https://github.com/erden-sh/erden/issues/68) |
+| Union ranges are not reasoned | `unreasoned/union-range` on `e:scope` and `e:replaces` | Named superclasses: `e:Scope` (deployment, stream, task) and `e:Replaceable` (decision, seat settings, workflow choice, workflow) | Keep the superclasses or replace them with union ranges; either is sound | [erden-sh/erden#69](https://github.com/erden-sh/erden/issues/69) |
+| No separate source for sample data | Only `sources.ontology` is loaded for shapes and questions | `examples/sample-deployment.ttl` is listed as an ontology source and ships in the package | Move it to the fixtures source | [erden-sh/erden#61](https://github.com/erden-sh/erden/issues/61) |
+| Questions can only expect a row count in the released CLI | 0.2.2 rejects `@expect results <file>` | Each question checks `rows == N` | Give each question an exact expected-results file | Supported on Erden main (`85b1d54`), not released |
+| Dublin Core is typed for RDF, not OWL | `annotation/plain-rdf-property` findings on `@erden/dcmi-terms` | The five `dct:` terms used are declared as annotation properties in `ontology.ttl` | Depend on the OWL adapter package and drop the local declarations | [erden-sh/erden#60](https://github.com/erden-sh/erden/issues/60) |
+| SHACL, `sx:`, owl, rdfs, xsd have no registry packages | Registry lookup returns 404 | Used without a dependency | Add them as dependencies | [erden-sh/erden#59](https://github.com/erden-sh/erden/issues/59) |
+
+## Left to higher-level layers, on purpose
+
+- **Who starts a new holder for an empty seat**, and when a session counts as stopped (timeouts, heartbeats). This layer records that a session stopped (`e:stoppedAt`); deciding it is implementation.
+- **Progress records beyond a note**: checkpoints with files and links. This layer has the checkpoint transition and its note.
+- **Comments, threads, reactions and attachments on tasks.** Expected to follow the same append-only pattern: a comment is an event on a task, and edits and deletions are new events.
+- **Messages between sessions.** A handover is a task here; message delivery belongs to an implementation layer.
+
+## Decided, not changed
+
+- **Property labels "has scope" and "has holder mode."** They read differently from other properties ("of role", "in stream"). Kept, because the first review asked for property labels distinct from the class labels "scope" and "holder mode". Revisit if the naming pattern gets a written rule.
+
+## Unknown
+
+- **Whether OWL tools other than Erden read this ontology the same way.** Only Erden has checked it. Mentor in VS Code validates the ontology file's own shape, not the data.

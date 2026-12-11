@@ -8,7 +8,7 @@
     rdfs:label "Factory: seats, holders, tasks and workflows" ;
     dct:title "Factory: seats, holders, tasks and workflows"@en ;
     dct:description "What a software factory run by AI agent sessions is made of, kept apart from how it works (ontology, not implementation)."@en ;
-    rdfs:comment "What a software factory run by AI agent sessions is made of, kept apart from how it works. Its purpose: the factory keeps working when any one session stops, crashes or restarts, including the session that coordinates the others. So responsibility lives in seats, not sessions: a seat's promises, decisions, tasks and history belong to the seat and outlive whoever holds it. Records are only ever added: events (holdings, state changes, promises, decisions) are never changed except to add how they ended, and settings that change over time (how a seat is run, which workflow a stream uses) are dated records, where a change adds a new record that replaces the last. A replacement holder reads where things stand from the records alone. This layer is generic: a deployment, or a higher-level ontology for one team, adds its own roles, task states, transitions and rules with the vocabulary defined here, and generic tooling checks them by reading only these terms." ;
+    rdfs:comment "What a software factory run by AI agent sessions is made of, kept apart from how it works. Its purpose: the factory keeps working when any one session stops, crashes or restarts, including the session that coordinates the others. So responsibility lives in seats, not sessions: a seat's promises, decisions, tasks and history belong to the seat and outlive whoever holds it. Records are only ever added: events (holdings, state changes, promises, decisions) are never changed except to add how they ended, and settings that change over time (how a seat is run, which workflow a stream uses) are dated records, where a change adds a new record that replaces the last. A replacement holder reads where things stand from the records alone. Timestamps are xsd:dateTime; one without a time zone means UTC, and writers should always add one (Z for UTC). This layer is generic: a deployment, or a higher-level ontology for one team, adds its own roles, task states, transitions and rules with the vocabulary defined here, and generic tooling checks them by reading only these terms." ;
     dct:created "2026-12-11"^^xsd:date ;
     dct:modified "2026-12-11"^^xsd:date ;
     dct:creator "Ingenio Ventures Inc." .
@@ -656,5 +656,6 @@ a owl:AllDisjointClasses ;
     owl:members ( e:Person e:Group ) .
 
 # Each fixed set's members are different things. Erden does not reason over
-# owl:AllDifferent yet, so this is not stated here; the shapes' "at most one"
-# checks catch the data mistakes that would otherwise make two of them the same.
+# owl:AllDifferent yet (erden-sh/erden#65), so this is not stated here; the
+# shapes' "at most one" and sh:in checks catch the data mistakes that would
+# otherwise make two of them the same. See OPEN-POINTS.md.
