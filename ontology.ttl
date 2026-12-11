@@ -11,8 +11,7 @@
     rdfs:comment "What the factory is made of, kept apart from how it works." ;
     dct:created "2026-12-11"^^xsd:date ;
     dct:modified "2026-12-11"^^xsd:date ;
-    dct:creator "Ingenio Ventures Inc." ;
-    dct:source "Inbox thread 'Factory: timeline', settled points 1-4" .
+    dct:creator "Ingenio Ventures Inc." .
 
 # Dublin Core terms (from @erden/dcmi-terms), used here as annotations.
 dct:title a owl:AnnotationProperty .
@@ -25,13 +24,11 @@ dct:modified a owl:AnnotationProperty .
 
 dct:creator a owl:AnnotationProperty .
 
-dct:source a owl:AnnotationProperty .
-
 # --- Who and where ---------------------------------------------------------
 
 e:Deployment a owl:Class ;
     rdfs:label "deployment" ;
-    rdfs:comment "One install of the factory plugin in one workspace, with its own values. The plugin defines the shape; each deployment fills it in (settled point 1)." .
+    rdfs:comment "One install of the factory plugin in one workspace, with its own values. The plugin defines the shape; each deployment fills it in." .
 
 e:Principal a owl:Class ;
     rdfs:label "principal" ;
@@ -69,7 +66,7 @@ e:inDeployment a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( e:Stream e:Seat ) ] ;
     rdfs:range e:Deployment .
 
-# --- Role, seat, holder (settled point 3) -----------------------------------
+# --- Role, seat, holder ----------------------------------------------------
 
 e:Role a owl:Class ;
     rdfs:label "role" ;
@@ -171,7 +168,7 @@ e:Reviewer a e:Role ;
 
 e:Task a owl:Class ;
     rdfs:label "task" ;
-    rdfs:comment "Work handed from one seat to another, in one stream, on behalf of one person. It says what is to be done and when it was handed out, and brings its result back to the seat that handed it out; a handover is a task, not a chat message (settled point 2). A task is open until it is closed. Closing adds when, with which outcome and, when delivered, the result; nothing about the task is changed, so a replacement holder can always tell what is still open, what came back and what was dropped. When a task closes, its worker seat closes with it: the seat keeps its record but has no holder again." .
+    rdfs:comment "Work handed from one seat to another, in one stream, on behalf of one person. It says what is to be done and when it was handed out, and brings its result back to the seat that handed it out; a handover is a task, not a chat message. A task is open until it is closed. Closing adds when, with which outcome and, when delivered, the result; nothing about the task is changed, so a replacement holder can always tell what is still open, what came back and what was dropped. When a task closes, its worker seat closes with it: the seat keeps its record but has no holder again." .
 
 e:inStream a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "in stream" ;
@@ -309,7 +306,7 @@ e:reason a owl:DatatypeProperty ;
     rdfs:domain e:Decision ;
     rdfs:range xsd:string .
 
-# --- Holders: standing or on demand (settled point 4) ----------------------
+# --- Holders: standing or on demand ----------------------------------------
 
 e:HolderMode a owl:Class ;
     rdfs:label "holder mode" ;
