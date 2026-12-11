@@ -1,0 +1,22 @@
+{
+    "cSpell.words": [
+        "dcmi",
+        "owl2vowl",
+        "webvowl"
+    ],
+    "mentor.shacl.validation": {
+        "profiles": {
+            "ontology-ttl": {
+                "includeFiles": [
+                    "ontology.ttl"
+                ],
+                "name": "ontology.ttl",
+                "shapes": [
+                    "http://www.w3.org/ns/shacl#",
+                    "https://w3id.org/mentor-vscode/shapes/ontology",
+                    "https://w3id.org/mentor-vscode/shapes/taxonomy"
+                ]
+            }
+        }
+    }
+}
