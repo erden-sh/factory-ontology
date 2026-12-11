@@ -1,0 +1,69 @@
+# Live WebVOWL view of the ontology in the parent folder.
+# Run these from the project folder:
+#
+#   docker compose -f webvowl/compose.yaml up -d --build   start (first build takes a few minutes)
+#   docker compose -f webvowl/compose.yaml logs -f live    watch conversions
+#   docker compose -f webvowl/compose.yaml down            stop
+#
+# Then open http://<host>:8480 and edit ontology.ttl; the graph reloads on save.
+#
+# The engine (WebVOWL UI + OWL2VOWL converter) is built straight from the
+# upstream repository, so none of its code lives in this project. Only this
+# file and live.mjs are project config.
+#
+# Settings (environment, or a .env file next to this one):
+#   WEBVOWL_PORT   host port                         default 8480
+#   WEBVOWL_BIND   host address to listen on         default 0.0.0.0
+#   ONTOLOGY_DIR   folder that holds the ontology    default .. (the project folder)
+#   ONTOLOGY_FILE  file to watch inside that folder  default ontology.ttl
+#   WEBVOWL_UID / WEBVOWL_GID  user that reads the file  default 1000:1000
+#
+# Relative paths below are relative to this file.
+
+name: factory-ontology-webvowl
+
+services:
+  engine:
+    build:
+      # WebVOWL v1.1.7, pinned by commit.
+      context: https://github.com/VisualDataWeb/WebVOWL.git#28e7dd9540622e8cb723dc000824b5eef5ae775f
+      dockerfile: docker/Dockerfile
+      args:
+        # The upstream Dockerfile clones the converter by branch or tag name.
+        OWL2VOWL_GIT_REF: master
+    image: factory-ontology-webvowl-engine:1.1.7
+    expose:
+      - "8080"
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8080/serverTimeStamp"]
+      interval: 5s
+      timeout: 5s
+      start_period: 60s
+      retries: 12
+    restart: unless-stopped
+
+  live:
+    image: node:26-alpine
+    command: ["node", "/app/live.mjs"]
+    user: "${WEBVOWL_UID:-1000}:${WEBVOWL_GID:-1000}"
+    environment:
+      ENGINE_URL: http://engine:8080
+      ONTOLOGY_PATH: /work/${ONTOLOGY_FILE:-ontology.ttl}
+    volumes:
+      - ./live.mjs:/app/live.mjs:ro
+      # The folder, not the file: editors that save by rename stay visible.
+      - ${ONTOLOGY_DIR:-..}:/work:ro
+    ports:
+      - "${WEBVOWL_BIND:-0.0.0.0}:${WEBVOWL_PORT:-8480}:8080"
+    depends_on:
+      engine:
+        condition: service_healthy
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+    restart: unless-stopped

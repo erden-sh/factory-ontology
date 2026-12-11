@@ -4,3 +4,6 @@
 # Formatter tool: installed packages and the local build of the LGPL library
 .agents/skills/format-rdf/node_modules/
 .agents/skills/format-rdf/dist/
+
+# Icon experiments for VS Code, kept out of git for now
+.vscode/erden-icons/
