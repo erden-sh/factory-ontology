@@ -1,0 +1,27 @@
+{
+  "$schema": "https://erden.dev/schemas/manifest/v1.json",
+  "alias": "@erden-sh/factory",
+  "title": "Factory: roles, seats and holders",
+  "description": "What a software factory is made of, kept apart from how it works: deployments, owners, streams, roles, seats, holders, tasks, promises and decisions.",
+  "schemaVersion": 1,
+  "canonicalIri": "https://erden.sh/o/erden-sh/factory",
+  "ownedIriPrefixes": [
+    "https://erden.sh/o/erden-sh/factory#"
+  ],
+  "registry": "https://registry.erden.sh",
+  "sources": {
+    "ontology": [
+      "ontology.ttl",
+      "examples/sample-deployment.ttl"
+    ],
+    "shapes": [
+      "shapes.ttl"
+    ],
+    "competencyQuestions": [
+      "questions"
+    ]
+  },
+  "dependencies": {
+    "@erden/dcmi-terms": "^2020.1.20"
+  }
+}

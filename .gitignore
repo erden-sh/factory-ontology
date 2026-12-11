@@ -1,0 +1,6 @@
+# Installed Erden dependencies (erden install recreates them from erden.lock)
+.erden/
+
+# Formatter tool: installed packages and the local build of the LGPL library
+.agents/skills/format-rdf/node_modules/
+.agents/skills/format-rdf/dist/
