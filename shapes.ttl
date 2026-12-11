@@ -1,0 +1,224 @@
+@prefix e: <https://erden.sh/o/erden-sh/factory#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sx: <https://erden.sh/o/erden/shapes#> .
+
+# Cardinalities the check enforces on factory data.
+
+e:DeploymentShape a sh:NodeShape ;
+    sh:targetClass e:Deployment ;
+    sh:property [ sh:path e:hasOwner ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Owner ] .
+
+e:StreamShape a sh:NodeShape ;
+    sh:targetClass e:Stream ;
+    sh:property [ sh:path e:inDeployment ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Deployment ] .
+
+# A seat must exist and must have exactly one scope; its holder may be
+# missing (e:heldBy has no minimum). An empty seat is normal.
+e:SeatShape a sh:NodeShape ;
+    sh:targetClass e:Seat ;
+    sh:property [ sh:path e:reportsTo ; sh:class e:Seat ] ;
+    sh:property [ sh:path e:ofRole ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Role ], [
+        sh:path e:scope ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class e:Scope
+    ], [
+        sh:path e:inDeployment ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class e:Deployment
+    ], [ sh:path e:holderMode ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:HolderMode ], [
+        sh:path e:heldBy ;
+        sh:maxCount 1 ;
+        sh:class e:Session
+    ], [ sh:path e:answersTo ; sh:maxCount 1 ; sh:class e:Owner ] .
+
+e:TaskShape a sh:NodeShape ;
+    sh:targetClass e:Task ;
+    sh:property [ sh:path e:handedOutBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Seat ], [
+        sh:path e:assignedTo ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class e:Seat
+    ] .
+
+e:PromiseShape a sh:NodeShape ;
+    sh:targetClass e:Promise ;
+    sh:property [ sh:path e:madeBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Seat ], [
+        sh:path e:owedTo ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class e:Party
+    ], [ sh:path e:statement ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ], [
+        sh:path e:openedAt ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime
+    ], [ sh:path e:aboutTask ; sh:maxCount 1 ; sh:class e:Task ], [
+        sh:path e:closedAt ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime
+    ], [ sh:path e:howClosed ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+e:DecisionShape a sh:NodeShape ;
+    sh:targetClass e:Decision ;
+    sh:property [ sh:path e:madeBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Seat ], [
+        sh:path e:decidedAt ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime
+    ], [ sh:path e:reason ; sh:minCount 1 ; sh:datatype xsd:string ], [
+        sh:path e:statement ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string
+    ], [ sh:path e:replaces ; sh:class e:Decision ] .
+# Counting rules across things. Each has a self-test: a small sample of bad
+# data the rule must catch before the check counts it.
+
+e:Prefixes sh:declare [ sh:prefix "e" ; sh:namespace "https://erden.sh/o/erden-sh/factory#"^^xsd:anyURI ] .
+
+e:OneLeadSeatPerDeployment a sh:NodeShape ;
+    sh:targetClass e:Deployment ;
+    sx:selftestFixture """t:d a e:Deployment .
+        t:a a e:Seat ; e:ofRole e:Lead ; e:scope t:d .
+        t:b a e:Seat ; e:ofRole e:Lead ; e:scope t:d .""" ;
+    sh:sparql [
+        sh:message "This deployment has more than one lead seat." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            ?a e:ofRole e:Lead ; e:scope $this .
+            ?b e:ofRole e:Lead ; e:scope $this .
+            FILTER (STR(?a) < STR(?b)) }"""
+    ] .
+
+e:OneStreamOwnerSeatPerStream a sh:NodeShape ;
+    sh:targetClass e:Stream ;
+    sx:selftestFixture """t:s a e:Stream .
+        t:a a e:Seat ; e:ofRole e:StreamOwner ; e:scope t:s .
+        t:b a e:Seat ; e:ofRole e:StreamOwner ; e:scope t:s .""" ;
+    sh:sparql [
+        sh:message "This stream has more than one stream owner seat." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            ?a e:ofRole e:StreamOwner ; e:scope $this .
+            ?b e:ofRole e:StreamOwner ; e:scope $this .
+            FILTER (STR(?a) < STR(?b)) }"""
+    ] .
+
+e:OneWorkerSeatPerTask a sh:NodeShape ;
+    sh:targetClass e:Task ;
+    sx:selftestFixture """t:k a e:Task .
+        t:a a e:Seat ; e:ofRole e:Worker ; e:scope t:k .
+        t:b a e:Seat ; e:ofRole e:Worker ; e:scope t:k .""" ;
+    sh:sparql [
+        sh:message "This task has more than one worker seat." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            ?a e:ofRole e:Worker ; e:scope $this .
+            ?b e:ofRole e:Worker ; e:scope $this .
+            FILTER (STR(?a) < STR(?b)) }"""
+    ] .
+
+# "At least one": the seat must exist even when nobody holds it.
+
+e:LeadSeatExists a sh:NodeShape ;
+    sh:targetClass e:Deployment ;
+    sx:selftestFixture """t:d a e:Deployment .""" ;
+    sh:sparql [
+        sh:message "This deployment has no lead seat. The seat must exist even when it has no holder." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { FILTER NOT EXISTS { ?seat e:ofRole e:Lead ; e:scope $this } }"""
+    ] .
+
+e:StreamOwnerSeatExists a sh:NodeShape ;
+    sh:targetClass e:Stream ;
+    sx:selftestFixture """t:s a e:Stream .""" ;
+    sh:sparql [
+        sh:message "This stream has no stream owner seat. The seat must exist even when it has no holder." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { FILTER NOT EXISTS { ?seat e:ofRole e:StreamOwner ; e:scope $this } }"""
+    ] .
+
+e:AssignedToItsWorkerSeat a sh:NodeShape ;
+    sh:targetClass e:Task ;
+    sx:selftestFixture """t:k a e:Task ; e:assignedTo t:r . t:r a e:Seat ; e:ofRole e:Reviewer ; e:scope t:k .""" ;
+    sh:sparql [
+        sh:message "This task is not assigned to a worker seat scoped to it." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:assignedTo ?seat . FILTER NOT EXISTS { ?seat e:ofRole e:Worker ; e:scope $this } }"""
+    ] .
+
+# Role and scope agree: a lead seat covers a deployment, a stream owner seat a
+# stream, worker and reviewer seats a task.
+
+e:ScopeFitsRole a sh:NodeShape ;
+    sh:targetClass e:Seat ;
+    sx:selftestFixture """t:s a e:Stream . t:seat a e:Seat ; e:ofRole e:Lead ; e:scope t:s .""" ;
+    sh:sparql [
+        sh:message "This seat's scope is the wrong kind of thing for its role." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this e:ofRole ?role ; e:scope ?scope .
+            FILTER (
+                (?role = e:Lead && NOT EXISTS { ?scope a e:Deployment }) ||
+                (?role = e:StreamOwner && NOT EXISTS { ?scope a e:Stream }) ||
+                ((?role = e:Worker || ?role = e:Reviewer) && NOT EXISTS { ?scope a e:Task })
+            )
+        }"""
+    ] .
+
+# Facts stated twice must agree.
+
+e:SeatDeploymentFitsScope a sh:NodeShape ;
+    sh:targetClass e:Seat ;
+    sx:selftestFixture """t:d1 a e:Deployment . t:d2 a e:Deployment . t:s a e:Stream ; e:inDeployment t:d1 . t:seat a e:Seat ; e:scope t:s ; e:inDeployment t:d2 .""" ;
+    sh:sparql [
+        sh:message "This seat's deployment is not the deployment its scope belongs to." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this e:inDeployment ?d ; e:scope ?scope .
+            { ?scope a e:Deployment . BIND (?scope AS ?expected) }
+            UNION
+            { ?scope e:inDeployment ?expected }
+            FILTER (?expected != ?d)
+        }"""
+    ] .
+
+e:ResultGoesToReportingSeat a sh:NodeShape ;
+    sh:targetClass e:Task ;
+    sx:selftestFixture """t:k a e:Task ; e:handedOutBy t:a ; e:assignedTo t:w . t:w a e:Seat ; e:reportsTo t:b .""" ;
+    sh:sparql [
+        sh:message "The seat that handed out this task is not the seat its worker reports to." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:handedOutBy ?from ; e:assignedTo ?seat . ?seat e:reportsTo ?to . FILTER (?to != ?from) }"""
+    ] .
+# A promise closes after it opens, and a closed promise says how it closed.
+e:PromiseClosesAfterItOpens a sh:NodeShape ;
+    sh:targetClass e:Promise ;
+    sx:selftestFixture """t:p a e:Promise ; e:openedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:closedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:howClosed "x" .""" ;
+    sh:sparql [
+        sh:message "This promise closed before it opened." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:openedAt ?opened ; e:closedAt ?closed . FILTER (?closed < ?opened) }"""
+    ] .
+
+e:ClosedPromiseSaysHow a sh:NodeShape ;
+    sh:targetClass e:Promise ;
+    sx:selftestFixture """t:p a e:Promise ; e:closedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This promise is closed but doesn't say how it closed." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:closedAt ?closed . FILTER NOT EXISTS { $this e:howClosed ?how } }"""
+    ] .
+
+# A decision replaces only an earlier decision, never itself.
+e:ReplacesAnEarlierDecision a sh:NodeShape ;
+    sh:targetClass e:Decision ;
+    sx:selftestFixture """t:a a e:Decision ; e:decidedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:replaces t:b . t:b a e:Decision ; e:decidedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This decision replaces a decision made at the same time or later." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:decidedAt ?mine ; e:replaces ?earlier . ?earlier e:decidedAt ?theirs . FILTER (?theirs >= ?mine) }"""
+    ] .
