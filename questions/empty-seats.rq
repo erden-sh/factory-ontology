@@ -1,9 +1,10 @@
 # @ask     Which seats have no holder right now?
 # @expect  rows == 2
-# @from    An on-demand seat is empty between tasks; an empty seat is normal.
+# @from    A seat with no open holding is empty; an on-demand seat is empty between tasks, and that is normal.
 PREFIX e: <https://erden.sh/o/erden-sh/factory#>
 SELECT ?seat
 WHERE {
     ?seat a e:Seat .
-    FILTER NOT EXISTS { ?seat e:heldBy ?s }
+    FILTER NOT EXISTS { ?h e:ofSeat ?seat .
+        FILTER NOT EXISTS { ?h e:endedAt ?end } }
 }

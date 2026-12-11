@@ -14,7 +14,7 @@ e:StreamShape a sh:NodeShape ;
     sh:property [ sh:path e:inDeployment ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Deployment ] .
 
 # A seat must exist and must have exactly one scope; its holder may be
-# missing (e:heldBy has no minimum). An empty seat is normal.
+# missing (a seat need not have an open holding). An empty seat is normal.
 e:SeatShape a sh:NodeShape ;
     sh:targetClass e:Seat ;
     sh:property [ sh:path e:reportsTo ; sh:class e:Seat ] ;
@@ -29,10 +29,10 @@ e:SeatShape a sh:NodeShape ;
         sh:maxCount 1 ;
         sh:class e:Deployment
     ], [ sh:path e:holderMode ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:HolderMode ], [
-        sh:path e:heldBy ;
+        sh:path e:answersTo ;
         sh:maxCount 1 ;
-        sh:class e:Session
-    ], [ sh:path e:answersTo ; sh:maxCount 1 ; sh:class e:Principal ] .
+        sh:class e:Principal
+    ] .
 
 e:TaskShape a sh:NodeShape ;
     sh:targetClass e:Task ;
@@ -233,5 +233,75 @@ e:LeadAnswersToAMember a sh:NodeShape ;
         sh:select """SELECT $this WHERE {
             $this e:ofRole e:Lead ; e:inDeployment ?d .
             FILTER NOT EXISTS { $this e:answersTo ?who . ?d e:hasMember ?who }
+        }"""
+    ] .
+# Holdings: one session in one seat for a stretch of time.
+e:HoldingShape a sh:NodeShape ;
+    sh:targetClass e:Holding ;
+    sh:property [ sh:path e:ofSeat ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Seat ], [
+        sh:path e:bySession ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class e:Session
+    ], [ sh:path e:startedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ], [
+        sh:path e:endedAt ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime
+    ], [ sh:path e:howEnded ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+e:HoldingEndsAfterItStarts a sh:NodeShape ;
+    sh:targetClass e:Holding ;
+    sx:selftestFixture """t:h a e:Holding ; e:startedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:endedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:howEnded "x" .""" ;
+    sh:sparql [
+        sh:message "This holding ended before it started." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:startedAt ?start ; e:endedAt ?end . FILTER (?end < ?start) }"""
+    ] .
+
+e:EndedHoldingSaysHow a sh:NodeShape ;
+    sh:targetClass e:Holding ;
+    sx:selftestFixture """t:h a e:Holding ; e:endedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This holding ended but doesn't say how." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:endedAt ?end . FILTER NOT EXISTS { $this e:howEnded ?how } }"""
+    ] .
+
+# A seat has one holder at a time: its holdings never overlap. An open holding
+# runs until now.
+e:OneHolderAtATime a sh:NodeShape ;
+    sh:targetClass e:Seat ;
+    sx:selftestFixture """t:seat a e:Seat .
+        t:a a e:Holding ; e:ofSeat t:seat ; e:startedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .
+        t:b a e:Holding ; e:ofSeat t:seat ; e:startedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This seat has two holders at the same time." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            ?a e:ofSeat $this ; e:startedAt ?startA .
+            ?b e:ofSeat $this ; e:startedAt ?startB .
+            OPTIONAL { ?a e:endedAt ?endA }
+            OPTIONAL { ?b e:endedAt ?endB }
+            FILTER (STR(?a) < STR(?b))
+            FILTER ((!BOUND(?endA) || ?startB < ?endA) && (!BOUND(?endB) || ?startA < ?endB))
+        }"""
+    ] .
+
+# A session holds one seat at a time.
+e:OneSeatAtATime a sh:NodeShape ;
+    sh:targetClass e:Session ;
+    sx:selftestFixture """t:s a e:Session .
+        t:a a e:Holding ; e:bySession t:s ; e:startedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .
+        t:b a e:Holding ; e:bySession t:s ; e:startedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This session holds two seats at the same time." ;
+        sh:prefixes e:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            ?a e:bySession $this ; e:startedAt ?startA .
+            ?b e:bySession $this ; e:startedAt ?startB .
+            OPTIONAL { ?a e:endedAt ?endA }
+            OPTIONAL { ?b e:endedAt ?endB }
+            FILTER (STR(?a) < STR(?b))
+            FILTER ((!BOUND(?endA) || ?startB < ?endA) && (!BOUND(?endB) || ?startA < ?endB))
         }"""
     ] .

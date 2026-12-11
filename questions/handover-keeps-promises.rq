@@ -1,0 +1,16 @@
+# @ask     Which promises did the lead seat make under an earlier holder that it still owes under the current one?
+# @expect  rows == 1
+# @from    Handover test: a promise made before a handover is still open after it, because it belongs to the seat.
+PREFIX e: <https://erden.sh/o/erden-sh/factory#>
+SELECT ?promise ?before ?now
+WHERE {
+    ?lead e:ofRole e:Lead .
+
+    ?promise e:madeBy ?lead ; e:openedAt ?opened .
+    FILTER NOT EXISTS { ?promise e:closedAt ?closed }
+    ?old e:ofSeat ?lead ; e:bySession ?before ; e:startedAt ?oldStart ; e:endedAt ?oldEnd .
+    FILTER(?opened >= ?oldStart && ?opened < ?oldEnd)
+
+    ?current e:ofSeat ?lead ; e:bySession ?now .
+    FILTER NOT EXISTS { ?current e:endedAt ?end }
+}

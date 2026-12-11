@@ -39,9 +39,6 @@ x:lead a e:Seat ;
     e:inDeployment x:deployment ;
     e:scope x:deployment ;
     e:holderMode e:Standing ;
-    # Handover: session 1 held this seat and stopped; session 4 took it.
-    # What the seat owes and decided stays with the seat.
-    e:heldBy x:session-4 ;
     e:answersTo x:product .
 
 # Ben steers the mobile app live, so it keeps a standing holder.
@@ -51,7 +48,6 @@ x:mobile-owner a e:Seat ;
     e:inDeployment x:deployment ;
     e:scope x:mobile ;
     e:holderMode e:Standing ;
-    e:heldBy x:session-2 ;
     e:reportsTo x:lead .
 
 # Nobody steers it live: empty between tasks.
@@ -75,7 +71,6 @@ x:worker-1 a e:Seat ;
     e:inDeployment x:deployment ;
     e:scope x:task-1 ;
     e:holderMode e:OnDemand ;
-    e:heldBy x:session-3 ;
     e:reportsTo x:web-owner .
 
 x:review-1 a e:Seat ;
@@ -125,3 +120,26 @@ x:promise-3 a e:Promise ;
     e:openedAt "2026-12-08T10:00:00Z"^^xsd:dateTime ;
     e:closedAt "2026-12-09T16:30:00Z"^^xsd:dateTime ;
     e:howClosed "Sent." .
+# Holdings. The lead seat changed hands: session 1 held it and stopped, then
+# session 4 took it. What the seat owes and decided stayed with the seat.
+x:holding-1 a e:Holding ;
+    e:ofSeat x:lead ;
+    e:bySession x:session-1 ;
+    e:startedAt "2026-12-09T08:00:00Z"^^xsd:dateTime ;
+    e:endedAt "2026-12-11T01:00:00Z"^^xsd:dateTime ;
+    e:howEnded "The session stopped." .
+
+x:holding-2 a e:Holding ;
+    e:ofSeat x:lead ;
+    e:bySession x:session-4 ;
+    e:startedAt "2026-12-11T01:05:00Z"^^xsd:dateTime .
+
+x:holding-3 a e:Holding ;
+    e:ofSeat x:mobile-owner ;
+    e:bySession x:session-2 ;
+    e:startedAt "2026-12-10T09:00:00Z"^^xsd:dateTime .
+
+x:holding-4 a e:Holding ;
+    e:ofSeat x:worker-1 ;
+    e:bySession x:session-3 ;
+    e:startedAt "2026-12-10T15:05:00Z"^^xsd:dateTime .

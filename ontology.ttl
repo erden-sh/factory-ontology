@@ -89,11 +89,39 @@ e:ofRole a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:domain e:Seat ;
     rdfs:range e:Role .
 
-e:heldBy a owl:ObjectProperty, owl:FunctionalProperty, owl:InverseFunctionalProperty ;
-    rdfs:label "held by" ;
-    rdfs:comment "The seat's holder: the session filling the seat right now. A seat has at most one holder, and a session holds at most one seat. A seat with no holder is normal." ;
-    rdfs:domain e:Seat ;
+e:Holding a owl:Class ;
+    rdfs:label "holding" ;
+    rdfs:comment "One session filling one seat for a stretch of time: which seat, which session, when it started and, once over, when and how it ended. The seat's holder is the session of its holding that has not ended. Holdings are only added, never changed or removed, so a seat's full history of holders stays readable: who held it before a handover and who holds it now. A seat has at most one holding open at a time, and a session holds at most one seat at a time. A seat with no open holding is empty, which is normal." .
+
+e:ofSeat a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "of seat" ;
+    rdfs:comment "The seat this holding fills." ;
+    rdfs:domain e:Holding ;
+    rdfs:range e:Seat .
+
+e:bySession a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "by session" ;
+    rdfs:comment "The session that holds, or held, the seat." ;
+    rdfs:domain e:Holding ;
     rdfs:range e:Session .
+
+e:startedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "started at" ;
+    rdfs:comment "When the session took the seat." ;
+    rdfs:domain e:Holding ;
+    rdfs:range xsd:dateTime .
+
+e:endedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "ended at" ;
+    rdfs:comment "When the session left the seat. A holding without it is open: its session is the seat's holder now." ;
+    rdfs:domain e:Holding ;
+    rdfs:range xsd:dateTime .
+
+e:howEnded a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "how ended" ;
+    rdfs:comment "Why the holding ended, in plain words: the work was done, the session stopped, it was handed over." ;
+    rdfs:domain e:Holding ;
+    rdfs:range xsd:string .
 
 e:scope a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "has scope" ;
@@ -261,8 +289,8 @@ e:holderMode a owl:ObjectProperty, owl:FunctionalProperty ;
 
 # --- Cardinalities and disjointness ---------------------------------------
 # "At most one" is stated by functional properties above (a seat has at most
-# one holder, scope, role, principal it answers to; a session holds at most one
-# seat). "Exactly one", "at least one" and the counting rules across things
+# one scope, role and principal it answers to; a holding has one seat and one
+# session). "Exactly one", "at least one" and the counting rules across things
 # live in shapes.ttl, where the check enforces them.
 
 # Nothing is two of these at once: a session used where a seat belongs is a
@@ -270,4 +298,4 @@ e:holderMode a owl:ObjectProperty, owl:FunctionalProperty ;
 [  ]
 
 a owl:AllDisjointClasses ;
-    owl:members ( e:Deployment e:Person e:Group e:Stream e:Role e:Seat e:Session e:Task e:Promise e:Decision e:HolderMode ) .
+    owl:members ( e:Deployment e:Person e:Group e:Stream e:Role e:Seat e:Session e:Task e:Promise e:Decision e:Holding e:HolderMode ) .
