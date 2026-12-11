@@ -12,6 +12,12 @@
         "VOWL",
         "webvowl"
     ],
+    "explorer.fileNesting.enabled": true,
+    "explorer.fileNesting.patterns": {
+        ".gitignore": ".gitkeep,.gitattributes",
+        "erden.config.json": "erden.lock,.erdenignore",
+        "package.json": "package-lock.json,yarn.lock,pnpm-lock.yaml"
+    },
     "mentor.shacl.validation": {
         "profiles": {
             "ontology-ttl": {
