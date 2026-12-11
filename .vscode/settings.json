@@ -1,7 +1,15 @@
 {
     "cSpell.words": [
         "dcmi",
+        "jsonld",
+        "manchester",
+        "Menlo",
+        "ntriples",
         "owl2vowl",
+        "owlxml",
+        "rdfxml",
+        "vowl",
+        "VOWL",
         "webvowl"
     ],
     "mentor.shacl.validation": {
