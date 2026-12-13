@@ -3,6 +3,8 @@
 # @from    Each task names the person it serves; different tasks can serve different people.
 PREFIX e: <https://erden.sh/o/erden/factory#>
 SELECT ?task ?person
-WHERE { ?task a e:Task ; e:onBehalfOf ?person .
+WHERE {
+    ?task a e:Task ; e:onBehalfOf ?person .
 
-    ?person a e:Person }
+    ?person a e:Person
+}

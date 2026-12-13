@@ -3,5 +3,7 @@
 # @from    A promise is open until it has a closing record; it belongs to a seat, never to a session.
 PREFIX e: <https://erden.sh/o/erden/factory#>
 SELECT ?promise ?seat
-WHERE { ?promise a e:Promise ; e:madeBy ?seat .
-    FILTER NOT EXISTS { ?promise e:closedAt ?closed } }
+WHERE {
+    ?promise a e:Promise ; e:madeBy ?seat .
+    FILTER NOT EXISTS { ?promise e:closedAt ?closed }
+}
