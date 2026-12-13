@@ -2,7 +2,7 @@
   "$schema": "https://erden.dev/schemas/manifest/v1.json",
   "alias": "@erden/factory",
   "title": "Factory: seats, holders, tasks and workflows",
-  "description": "What a software factory run by AI agent sessions is made of, kept apart from how it works: deployments, people and groups, streams, roles, seats, holdings, tasks and workflows, promises and decisions.",
+  "description": "What a software factory run by AI agent sessions is made of, kept apart from how it works: deployments, people and groups, streams, roles, seats, holdings, tasks and workflows, promises and decisions, and the machines the work runs on, their measured capacity and where work is placed.",
   "schemaVersion": 1,
   "canonicalIri": "https://erden.sh/o/erden/factory",
   "ownedIriPrefixes": [
@@ -12,7 +12,8 @@
   "sources": {
     "ontology": [
       "ontology.ttl",
-      "examples/sample-deployment.ttl"
+      "examples/sample-deployment.ttl",
+      "examples/sample-machines.ttl"
     ],
     "shapes": [
       "shapes.ttl"

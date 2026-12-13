@@ -1,0 +1,298 @@
+@prefix e: <https://erden.sh/o/erden/factory#> .
+@prefix x: <https://erden.sh/o/erden/factory#sample-> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Machines for the made-up sample deployment. Every name is invented and every
+# capacity number is made up; real numbers come from the benchmark.
+#
+# What it shows:
+# - an x86 desktop and laptop, an Arm box with two kinds of cores and a GPU
+#   that shares memory, and a small Arm machine with three kinds of cores;
+# - the Arm box also runs another organization's services, so its keeper
+#   keeps a quarter of it free for them;
+# - the laptop got more memory, recorded as a new hardware record, and was
+#   measured again;
+# - one pairing request nobody approved, then a second one that was approved;
+# - the mobile app needs Arm, so its task says so; the web app's task runs on
+#   either and went to the machine with the most free capacity.
+
+# --- Machines and what they are made of ---------------------------------------
+
+x:desk a e:Machine ;
+    e:machineName "desk" ;
+    e:keptBy x:ana .
+
+x:laptop a e:Machine ;
+    e:machineName "laptop" ;
+    e:keptBy x:ben .
+
+x:arm-box a e:Machine ;
+    e:machineName "arm-box" ;
+    e:keptBy x:ana .
+
+x:mini a e:Machine ;
+    e:machineName "mini" ;
+    e:keptBy x:ana .
+
+x:hw-desk a e:HardwareRecord ;
+    e:forMachine x:desk ;
+    e:effectiveFrom "2026-12-01T00:00:00Z"^^xsd:dateTime ;
+    e:architecture e:X86 ;
+    e:hasCoreGroup x:desk-cores ;
+    e:memoryGiB 128.0 .
+
+x:desk-cores a e:CoreGroup ;
+    e:coreKind "Desktop core" ;
+    e:cpuCount 32 .
+
+x:hw-laptop-1 a e:HardwareRecord ;
+    e:forMachine x:laptop ;
+    e:effectiveFrom "2026-12-01T00:00:00Z"^^xsd:dateTime ;
+    e:architecture e:X86 ;
+    e:hasCoreGroup x:laptop-cores ;
+    e:memoryGiB 16.0 .
+
+# The laptop got more memory: a new record replaces the last.
+x:hw-laptop-2 a e:HardwareRecord ;
+    e:forMachine x:laptop ;
+    e:effectiveFrom "2026-12-08T00:00:00Z"^^xsd:dateTime ;
+    e:architecture e:X86 ;
+    e:hasCoreGroup x:laptop-cores ;
+    e:memoryGiB 32.0 ;
+    e:replaces x:hw-laptop-1 .
+
+x:laptop-cores a e:CoreGroup ;
+    e:coreKind "Laptop core" ;
+    e:cpuCount 8 .
+
+x:hw-arm-box a e:HardwareRecord ;
+    e:forMachine x:arm-box ;
+    e:effectiveFrom "2026-12-01T00:00:00Z"^^xsd:dateTime ;
+    e:architecture e:Arm ;
+    e:hasCoreGroup x:arm-box-big, x:arm-box-small ;
+    e:memoryGiB 128.0 ;
+    e:hasGpu x:arm-box-gpu .
+
+x:arm-box-big a e:CoreGroup ;
+    e:coreKind "Performance" ;
+    e:cpuCount 10 .
+
+x:arm-box-small a e:CoreGroup ;
+    e:coreKind "Efficiency" ;
+    e:cpuCount 10 .
+
+x:arm-box-gpu a e:Gpu ;
+    e:gpuModel "Built-in GPU" ;
+    e:sharesMemory true .
+
+x:hw-mini a e:HardwareRecord ;
+    e:forMachine x:mini ;
+    e:effectiveFrom "2026-12-01T00:00:00Z"^^xsd:dateTime ;
+    e:architecture e:Arm ;
+    e:hasCoreGroup x:mini-top, x:mini-mid, x:mini-low ;
+    e:memoryGiB 16.0 .
+
+x:mini-top a e:CoreGroup ;
+    e:coreKind "Super" ;
+    e:cpuCount 2 .
+
+x:mini-mid a e:CoreGroup ;
+    e:coreKind "Performance" ;
+    e:cpuCount 4 .
+
+x:mini-low a e:CoreGroup ;
+    e:coreKind "Efficiency" ;
+    e:cpuCount 6 .
+
+# --- Measured capacity --------------------------------------------------------
+
+x:bench-1 a e:Benchmark ;
+    rdfs:label "Reference job 1" ;
+    e:statement "Install a fixed copy of a web project's dependencies from a local cache, then run its tests." ;
+    e:baselineSeconds 600.0 .
+
+x:measure-desk a e:CapacityMeasurement ;
+    e:forMachine x:desk ;
+    e:measures x:hw-desk ;
+    e:withBenchmark x:bench-1 ;
+    e:measuredAt "2026-12-01T01:00:00Z"^^xsd:dateTime ;
+    e:hasCoreScore x:score-desk .
+
+x:score-desk a e:CoreScore ;
+    e:forCoreGroup x:desk-cores ;
+    e:capacity 24.0 .
+
+x:measure-laptop-1 a e:CapacityMeasurement ;
+    e:forMachine x:laptop ;
+    e:measures x:hw-laptop-1 ;
+    e:withBenchmark x:bench-1 ;
+    e:measuredAt "2026-12-01T01:00:00Z"^^xsd:dateTime ;
+    e:hasCoreScore x:score-laptop-1 .
+
+x:score-laptop-1 a e:CoreScore ;
+    e:forCoreGroup x:laptop-cores ;
+    e:capacity 4.6 .
+
+# Measured again after the memory upgrade.
+x:measure-laptop-2 a e:CapacityMeasurement ;
+    e:forMachine x:laptop ;
+    e:measures x:hw-laptop-2 ;
+    e:withBenchmark x:bench-1 ;
+    e:measuredAt "2026-12-08T01:00:00Z"^^xsd:dateTime ;
+    e:hasCoreScore x:score-laptop-2 ;
+    e:replaces x:measure-laptop-1 .
+
+x:score-laptop-2 a e:CoreScore ;
+    e:forCoreGroup x:laptop-cores ;
+    e:capacity 5.0 .
+
+x:measure-arm-box a e:CapacityMeasurement ;
+    e:forMachine x:arm-box ;
+    e:measures x:hw-arm-box ;
+    e:withBenchmark x:bench-1 ;
+    e:measuredAt "2026-12-01T01:00:00Z"^^xsd:dateTime ;
+    e:hasCoreScore x:score-arm-box-big, x:score-arm-box-small .
+
+x:score-arm-box-big a e:CoreScore ;
+    e:forCoreGroup x:arm-box-big ;
+    e:capacity 14.0 .
+
+x:score-arm-box-small a e:CoreScore ;
+    e:forCoreGroup x:arm-box-small ;
+    e:capacity 8.0 .
+
+x:measure-mini a e:CapacityMeasurement ;
+    e:forMachine x:mini ;
+    e:measures x:hw-mini ;
+    e:withBenchmark x:bench-1 ;
+    e:measuredAt "2026-12-01T01:00:00Z"^^xsd:dateTime ;
+    e:hasCoreScore x:score-mini-top, x:score-mini-mid, x:score-mini-low .
+
+x:score-mini-top a e:CoreScore ;
+    e:forCoreGroup x:mini-top ;
+    e:capacity 4.0 .
+
+x:score-mini-mid a e:CoreScore ;
+    e:forCoreGroup x:mini-mid ;
+    e:capacity 6.0 .
+
+x:score-mini-low a e:CoreScore ;
+    e:forCoreGroup x:mini-low ;
+    e:capacity 3.5 .
+
+# --- Pairing and sharing ------------------------------------------------------
+
+x:pairing-desk a e:Pairing ;
+    e:forMachine x:desk ;
+    e:withDeployment x:deployment ;
+    e:requestedAt "2026-12-01T00:10:00Z"^^xsd:dateTime ;
+    e:approvedBy x:ana ;
+    e:approvedAt "2026-12-01T00:12:00Z"^^xsd:dateTime .
+
+x:pairing-laptop a e:Pairing ;
+    e:forMachine x:laptop ;
+    e:withDeployment x:deployment ;
+    e:requestedAt "2026-12-01T00:10:00Z"^^xsd:dateTime ;
+    e:approvedBy x:ben ;
+    e:approvedAt "2026-12-01T00:15:00Z"^^xsd:dateTime .
+
+x:pairing-arm-box a e:Pairing ;
+    e:forMachine x:arm-box ;
+    e:withDeployment x:deployment ;
+    e:requestedAt "2026-12-01T00:10:00Z"^^xsd:dateTime ;
+    e:approvedBy x:ana ;
+    e:approvedAt "2026-12-01T00:20:00Z"^^xsd:dateTime .
+
+# Nobody approved the first request in time; the machine asked again.
+x:pairing-mini-1 a e:Pairing ;
+    e:forMachine x:mini ;
+    e:withDeployment x:deployment ;
+    e:requestedAt "2026-12-01T00:10:00Z"^^xsd:dateTime .
+
+x:pairing-mini-2 a e:Pairing ;
+    e:forMachine x:mini ;
+    e:withDeployment x:deployment ;
+    e:requestedAt "2026-12-02T09:00:00Z"^^xsd:dateTime ;
+    e:approvedBy x:ana ;
+    e:approvedAt "2026-12-02T09:03:00Z"^^xsd:dateTime .
+
+x:settings-arm-box a e:MachineSettings ;
+    e:forMachine x:arm-box ;
+    e:effectiveFrom "2026-12-01T00:00:00Z"^^xsd:dateTime ;
+    e:setBy x:ana ;
+    e:outsideReserve 0.25 .
+
+x:share-desk a e:CapacityShare ;
+    e:forPairing x:pairing-desk ;
+    e:effectiveFrom "2026-12-01T00:12:00Z"^^xsd:dateTime ;
+    e:setBy x:ana ;
+    e:weight 1.0 .
+
+# --- What work needs ----------------------------------------------------------
+
+x:needs-mobile a e:MachineNeeds ;
+    e:appliesTo x:mobile ;
+    e:effectiveFrom "2026-12-01T00:00:00Z"^^xsd:dateTime ;
+    e:needsArchitecture e:ArmOnly .
+
+x:task-2 e:needsArchitecture e:ArmOnly .
+
+# --- Load readings and placements ---------------------------------------------
+
+x:reading-desk-1 a e:LoadReading ;
+    e:forMachine x:desk ;
+    e:basedOn x:measure-desk ;
+    e:readAt "2026-12-10T15:04:00Z"^^xsd:dateTime ;
+    e:freeCapacity 15.2 ;
+    e:loadAverage 11.0 ;
+    e:freeMemoryGiB 80.0 .
+
+x:reading-laptop-1 a e:LoadReading ;
+    e:forMachine x:laptop ;
+    e:basedOn x:measure-laptop-2 ;
+    e:readAt "2026-12-10T15:04:00Z"^^xsd:dateTime ;
+    e:freeCapacity 4.1 .
+
+x:reading-arm-box-1 a e:LoadReading ;
+    e:forMachine x:arm-box ;
+    e:basedOn x:measure-arm-box ;
+    e:readAt "2026-12-10T15:04:00Z"^^xsd:dateTime ;
+    e:freeCapacity 16.5 .
+
+x:reading-mini-1 a e:LoadReading ;
+    e:forMachine x:mini ;
+    e:basedOn x:measure-mini ;
+    e:readAt "2026-12-10T15:04:00Z"^^xsd:dateTime ;
+    e:freeCapacity 9.0 .
+
+# Task 1 runs on either: its worker's session went to the Arm box, which had
+# the most free capacity. No machine is preferred.
+x:placement-1 a e:Placement ;
+    e:forWork x:task-1 ;
+    e:onMachine x:arm-box ;
+    e:placedAt "2026-12-10T15:05:00Z"^^xsd:dateTime ;
+    e:placedBy x:web-owner ;
+    e:placesSession x:session-3 ;
+    e:compared x:reading-desk-1, x:reading-laptop-1, x:reading-arm-box-1, x:reading-mini-1 .
+
+x:reading-arm-box-2 a e:LoadReading ;
+    e:forMachine x:arm-box ;
+    e:basedOn x:measure-arm-box ;
+    e:readAt "2026-12-09T10:09:00Z"^^xsd:dateTime ;
+    e:freeCapacity 1.5 .
+
+x:reading-mini-2 a e:LoadReading ;
+    e:forMachine x:mini ;
+    e:basedOn x:measure-mini ;
+    e:readAt "2026-12-09T10:09:00Z"^^xsd:dateTime ;
+    e:freeCapacity 8.0 .
+
+# Task 2 needs Arm: its worker's tests went to the mini, because the Arm box
+# was busy. Only Arm machines were compared.
+x:placement-2 a e:Placement ;
+    e:forWork x:task-2 ;
+    e:onMachine x:mini ;
+    e:placedAt "2026-12-09T10:10:00Z"^^xsd:dateTime ;
+    e:placedBy x:worker-2 ;
+    e:compared x:reading-arm-box-2, x:reading-mini-2 .

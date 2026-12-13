@@ -1,0 +1,11 @@
+# @ask     How much can each machine do now, in factory capacity units?
+# @expect  rows == 4
+# @from    A machine's capacity is the sum of its core groups' scores in its current measurement, the one no later measurement replaces.
+PREFIX e: <https://erden.sh/o/erden/factory#>
+SELECT ?machine (SUM(?capacity) AS ?total)
+WHERE {
+    ?c a e:CapacityMeasurement ; e:forMachine ?machine ; e:hasCoreScore ?s .
+    FILTER NOT EXISTS { ?newer e:replaces ?c }
+    ?s e:capacity ?capacity .
+}
+GROUP BY ?machine
