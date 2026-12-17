@@ -1,5 +1,6 @@
 # Local tooling, not part of the package.
 .vscode/
 webvowl/
+explorer/
 .agents/
 .research/
