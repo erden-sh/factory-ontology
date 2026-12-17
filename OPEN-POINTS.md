@@ -21,11 +21,11 @@ Checked against Erden CLI 0.2.2 (`erden check . --offline`). Erden reports each 
 
 ## Layers
 
-Since 2026-12-17 this repo holds two layers. The root is the abstract factory, `@erden/factory`. `implementation/` is `@erden/factory-implementation` (machines, capacity, pairing, placement; namespace `fi:`), which depends on `@erden/factory` ^0.2.0. Higher layers never redefine a factory term; they join its extension points.
+Since 2026-12-17 this repo holds two layers, both published: `@erden/factory` 0.2.0 and `@erden/factory-implementation` 0.1.0. The root is the abstract factory, `@erden/factory`. `implementation/` is `@erden/factory-implementation` (machines, capacity, pairing, placement; namespace `fi:`), which depends on `@erden/factory` ^0.2.0. Higher layers never redefine a factory term; they join its extension points.
 
 | Point | What we do today | What changes it |
 | --- | --- | --- |
-| `@erden/factory` 0.2.0 and `@erden/factory-implementation` are not published | Checked together through a local stand-in registry on 127.0.0.1 (`erden-base-layers/scripts/localreg.py`); `implementation/` has no `erden.lock` until 0.2.0 is in the registry | Publish 0.2.0, then `erden install` in `implementation/` |
+| Manifests must not be group-writable | Erden 0.2.2 reports `CHECK_MANIFEST_UNAVAILABLE` ("could not be located or read") when `erden.config.json` is mode 664; git recreates files that way on checkout here. `chmod 644 erden.config.json implementation/erden.config.json` fixes it | Report it to Erden: the message should name the file mode |
 | Disjointness across layers | Each layer states its own `owl:AllDisjointClasses`; a machine and a session are not stated disjoint, because the factory's list cannot be added to from another layer | Pairwise `owl:disjointWith` between layers, if a real mix-up shows up |
 | Compute that is not a machine (serverless, container tasks) | Pairing and placement name `fi:Compute`; `fi:Machine` is its only kind here, and only placements on a machine must keep load readings. Tested with a pool that is not a machine: it pairs and takes placements | A later layer adds an elastic kind as a subclass of `fi:Compute`, with its own capacity records (size per run, concurrency limit, cost) and how placement chooses among such compute |
 | Context layer | `@erden/factory-context` (artifacts, what sessions are given, annotations) is drafted in claude-inspector/ontology-proposal/context on 0.1.0 | Move it here as `context/` on `@erden/factory-implementation` |
