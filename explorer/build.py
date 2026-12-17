@@ -7,7 +7,8 @@
 
     uv run explorer/build.py
 
-Reads ontology.ttl, shapes.ttl, the examples and the questions, and puts them in
+Reads ontology.ttl, shapes.ttl, the examples and the questions of both layers (the
+root and implementation/), and puts them in
 template.html as JSON. Nothing about the ontology is written by hand here except
 how its sections are grouped into areas (AREAS) and how unnamed sample records
 are named (thing_label).
@@ -24,6 +25,9 @@ from rdflib.namespace import DCTERMS, SH, XSD
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 E = Namespace("https://erden.sh/o/erden/factory#")
+FI = Namespace("https://erden.sh/o/erden/factory-implementation#")
+# The abstract factory (root) and the implementation layer (implementation/).
+LAYERS = [ROOT, ROOT / "implementation"]
 
 # Areas of the map. Each takes the classes of one or more "# --- Name ---"
 # sections of ontology.ttl. A section not listed here becomes its own area.
@@ -48,7 +52,7 @@ def name(node):
 
 
 def is_term(node):
-    return isinstance(node, URIRef) and str(node).startswith(str(E))
+    return isinstance(node, URIRef) and str(node).startswith((str(E), str(FI)))
 
 
 def load(*paths):
@@ -58,9 +62,9 @@ def load(*paths):
     return graph
 
 
-onto = load(ROOT / "ontology.ttl")
-shapes = load(ROOT / "shapes.ttl")
-data = load(ROOT / "ontology.ttl", *sorted((ROOT / "examples").glob("*.ttl")))
+onto = load(*(layer / "ontology.ttl" for layer in LAYERS))
+shapes = load(*(layer / "shapes.ttl" for layer in LAYERS))
+data = load(*(layer / "ontology.ttl" for layer in LAYERS), *(p for layer in LAYERS for p in sorted((layer / "examples").glob("*.ttl"))))
 
 
 def label(node, graph=data):
@@ -77,10 +81,11 @@ def comment(node):
 classes = sorted({c for c in onto.subjects(RDF.type, OWL.Class) if is_term(c)}, key=str)
 
 section_of, order, section = {}, {}, None
-for number, line in enumerate((ROOT / "ontology.ttl").read_text().splitlines()):
+ontology_lines = [line for layer in LAYERS for line in (layer / "ontology.ttl").read_text().splitlines()]
+for number, line in enumerate(ontology_lines):
     if found := re.match(r"# --- (.+?) -*$", line):
         section = found[1].strip()
-    elif found := re.match(r"e:(\w+) a owl:Class\b", line):
+    elif found := re.match(r"(?:e|fi):(\w+) a owl:Class\b", line):
         section_of[found[1]], order[found[1]] = section, number
 
 areas, placed = [], set()
@@ -178,9 +183,9 @@ def day(value):
 
 def thing_label(thing):
     """A name people can read, also for sample records that have no label."""
-    if found := label(thing) or data.value(thing, E.machineName):
+    if found := label(thing) or data.value(thing, FI.machineName):
         return str(found)
-    get = lambda p: data.value(thing, E[p])
+    get = lambda p: data.value(thing, E[p]) or data.value(thing, FI[p])
     of = lambda p: thing_label(get(p))
     try:
         match name(things[thing]):
@@ -199,8 +204,8 @@ def thing_label(thing):
             case "LoadReading":
                 return f"{of('forMachine')} load, {get('readAt').toPython():%b %-d, %H:%M}"
             case "CoreGroup":
-                hardware = next(data.subjects(E.hasCoreGroup, thing))
-                return f"{get('coreKind')} ×{get('cpuCount')} ({thing_label(data.value(hardware, E.forMachine))})"
+                hardware = next(data.subjects(FI.hasCoreGroup, thing))
+                return f"{get('coreKind')} ×{get('cpuCount')} ({thing_label(data.value(hardware, FI.forMachine))})"
             case "CoreScore":
                 return f"{of('forCoreGroup')}: {clean(get('capacity'))}"
             case "Gpu":
@@ -265,7 +270,7 @@ while grew:
         inferred.add(triple)
 
 questions, wrong = [], 0
-for path in sorted((ROOT / "questions").glob("*.rq")):
+for path in sorted(p for layer in LAYERS for p in (layer / "questions").glob("*.rq")):
     text = path.read_text()
     tag = lambda key: (re.search(rf"^# @{key}\s+(.+)$", text, re.M) or ["", ""])[1].strip()
     result = inferred.query(text)
