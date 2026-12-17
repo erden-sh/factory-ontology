@@ -2,10 +2,11 @@
 # @expect  rows == 4
 # @from    A machine's capacity is the sum of its core groups' scores in its current measurement, the one no later measurement replaces.
 PREFIX e: <https://erden.sh/o/erden/factory#>
+PREFIX fi: <https://erden.sh/o/erden/factory-implementation#>
 SELECT ?machine (SUM(?capacity) AS ?total)
 WHERE {
-    ?c a e:CapacityMeasurement ; e:forMachine ?machine ; e:hasCoreScore ?s .
+    ?c a fi:CapacityMeasurement ; fi:forMachine ?machine ; fi:hasCoreScore ?s .
     FILTER NOT EXISTS { ?newer e:replaces ?c }
-    ?s e:capacity ?capacity .
+    ?s fi:capacity ?capacity .
 }
 GROUP BY ?machine

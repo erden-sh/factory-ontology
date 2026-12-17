@@ -1,0 +1,28 @@
+{
+  "$schema": "https://erden.dev/schemas/manifest/v1.json",
+  "schemaVersion": 1,
+  "canonicalIri": "https://erden.sh/o/erden/factory-implementation",
+  "alias": "@erden/factory-implementation",
+  "ownedIriPrefixes": [
+    "https://erden.sh/o/erden/factory-implementation#"
+  ],
+  "title": "Factory implementation: machines, capacity and placement",
+  "description": "How a factory's work runs in practice: machines, what they are made of, measured capacity, how deployments share them, and where each session is placed.",
+  "registry": "https://registry.erden.sh",
+  "sources": {
+    "ontology": [
+      "ontology.ttl",
+      "examples/sample-machines.ttl"
+    ],
+    "shapes": [
+      "shapes.ttl"
+    ],
+    "competencyQuestions": [
+      "questions"
+    ]
+  },
+  "dependencies": {
+    "@erden/dcmi-terms": "^2020.1.20",
+    "@erden/factory": "^0.2.0"
+  }
+}

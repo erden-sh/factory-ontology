@@ -2,8 +2,9 @@
 # @expect  rows == 1
 # @from    A pairing without an approval time was never approved; the request stays on record.
 PREFIX e: <https://erden.sh/o/erden/factory#>
+PREFIX fi: <https://erden.sh/o/erden/factory-implementation#>
 SELECT ?pairing ?machine ?deployment ?requested
 WHERE {
-    ?pairing a e:Pairing ; e:forMachine ?machine ; e:withDeployment ?deployment ; e:requestedAt ?requested .
-    FILTER NOT EXISTS { ?pairing e:approvedAt ?approved }
+    ?pairing a fi:Pairing ; fi:forMachine ?machine ; fi:withDeployment ?deployment ; fi:requestedAt ?requested .
+    FILTER NOT EXISTS { ?pairing fi:approvedAt ?approved }
 }

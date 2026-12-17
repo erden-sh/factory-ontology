@@ -1,0 +1,750 @@
+@prefix fi: <https://erden.sh/o/erden/factory-implementation#> .
+@prefix e: <https://erden.sh/o/erden/factory#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sx: <https://erden.sh/o/erden/shapes#> .
+
+# Shapes for the factory implementation layer, in the factory's style: plain
+# shapes say what each record must have; SPARQL rules check what spans several
+# records, and each carries a self-test fixture.
+
+fi:Prefixes sh:declare
+    [ sh:prefix "fi" ; sh:namespace "https://erden.sh/o/erden/factory-implementation#"^^xsd:anyURI ] ,
+    [ sh:prefix "e" ; sh:namespace "https://erden.sh/o/erden/factory#"^^xsd:anyURI ] .
+
+# --- Machines: what each thing must have --------------------------------------
+
+fi:MachineShape a sh:NodeShape ;
+    sh:targetClass fi:Machine ;
+    sh:property [
+        sh:path fi:machineName ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string
+    ], [
+        sh:path fi:keptBy ;
+        sh:minCount 1 ;
+        sh:class e:Principal
+    ] .
+
+fi:HardwareRecordShape a sh:NodeShape ;
+    sh:targetClass fi:HardwareRecord ;
+    sh:property [
+        sh:path fi:forMachine ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class fi:Machine
+    ], [
+        sh:path e:effectiveFrom ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime
+    ], [
+        sh:path fi:architecture ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ( fi:Arm fi:X86 )
+    ], [
+        sh:path fi:hasCoreGroup ;
+        sh:minCount 1 ;
+        sh:class fi:CoreGroup
+    ], [
+        sh:path fi:memoryGiB ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minExclusive 0
+    ], [
+        sh:path fi:hasGpu ;
+        sh:class fi:Gpu
+    ], [
+        sh:path e:replaces ;
+        sh:maxCount 1 ;
+        sh:class fi:HardwareRecord
+    ] .
+
+fi:CoreGroupShape a sh:NodeShape ;
+    sh:targetClass fi:CoreGroup ;
+    sh:property [
+        sh:path fi:coreKind ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string
+    ], [
+        sh:path fi:cpuCount ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 1
+    ] .
+
+fi:GpuShape a sh:NodeShape ;
+    sh:targetClass fi:Gpu ;
+    sh:property [
+        sh:path fi:gpuModel ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string
+    ], [
+        sh:path fi:memoryGiB ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minExclusive 0
+    ], [
+        sh:path fi:sharesMemory ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:boolean
+    ] .
+
+fi:BenchmarkShape a sh:NodeShape ;
+    sh:targetClass fi:Benchmark ;
+    sh:property [
+        sh:path e:statement ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string
+    ], [
+        sh:path fi:baselineSeconds ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minExclusive 0
+    ], [
+        sh:path e:replaces ;
+        sh:maxCount 1 ;
+        sh:class fi:Benchmark
+    ] .
+
+fi:CapacityMeasurementShape a sh:NodeShape ;
+    sh:targetClass fi:CapacityMeasurement ;
+    sh:property [
+        sh:path fi:forMachine ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class fi:Machine
+    ], [
+        sh:path fi:measures ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class fi:HardwareRecord
+    ], [
+        sh:path fi:withBenchmark ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class fi:Benchmark
+    ], [
+        sh:path fi:measuredAt ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime
+    ], [
+        sh:path fi:hasCoreScore ;
+        sh:minCount 1 ;
+        sh:class fi:CoreScore
+    ], [
+        sh:path e:replaces ;
+        sh:maxCount 1 ;
+        sh:class fi:CapacityMeasurement
+    ] .
+
+fi:CoreScoreShape a sh:NodeShape ;
+    sh:targetClass fi:CoreScore ;
+    sh:property [
+        sh:path fi:forCoreGroup ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class fi:CoreGroup
+    ], [
+        sh:path fi:capacity ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minInclusive 0
+    ] .
+
+fi:LoadReadingShape a sh:NodeShape ;
+    sh:targetClass fi:LoadReading ;
+    sh:property [
+        sh:path fi:forMachine ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class fi:Machine
+    ], [
+        sh:path fi:basedOn ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class fi:CapacityMeasurement
+    ], [
+        sh:path fi:readAt ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime
+    ], [
+        sh:path fi:freeCapacity ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minInclusive 0
+    ], [
+        sh:path fi:loadAverage ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minInclusive 0
+    ], [
+        sh:path fi:freeMemoryGiB ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minInclusive 0
+    ] .
+
+fi:PairingShape a sh:NodeShape ;
+    sh:targetClass fi:Pairing ;
+    sh:property [
+        sh:path fi:forMachine ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class fi:Machine
+    ], [
+        sh:path fi:withDeployment ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class e:Deployment
+    ], [
+        sh:path fi:requestedAt ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime
+    ], [
+        sh:path fi:approvedBy ;
+        sh:maxCount 1 ;
+        sh:class e:Person
+    ], [
+        sh:path fi:approvedAt ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime
+    ], [
+        sh:path fi:unpairedAt ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime
+    ] .
+
+fi:MachineSettingsShape a sh:NodeShape ;
+    sh:targetClass fi:MachineSettings ;
+    sh:property [
+        sh:path fi:forMachine ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class fi:Machine
+    ], [
+        sh:path e:effectiveFrom ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime
+    ], [
+        sh:path fi:setBy ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class e:Person
+    ], [
+        sh:path fi:outsideReserve ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 1
+    ], [
+        sh:path e:replaces ;
+        sh:maxCount 1 ;
+        sh:class fi:MachineSettings
+    ] .
+
+fi:CapacityShareShape a sh:NodeShape ;
+    sh:targetClass fi:CapacityShare ;
+    sh:property [
+        sh:path fi:forPairing ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class fi:Pairing
+    ], [
+        sh:path e:effectiveFrom ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime
+    ], [
+        sh:path fi:setBy ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class e:Person
+    ], [
+        sh:path fi:weight ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minExclusive 0
+    ], [
+        sh:path fi:minimumShare ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 1
+    ], [
+        sh:path e:replaces ;
+        sh:maxCount 1 ;
+        sh:class fi:CapacityShare
+    ] .
+
+fi:MachineNeedsShape a sh:NodeShape ;
+    sh:targetClass fi:MachineNeeds ;
+    sh:property [
+        sh:path fi:appliesTo ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:or ( [ sh:class e:Deployment ] [ sh:class e:Stream ] )
+    ], [
+        sh:path e:effectiveFrom ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime
+    ], [
+        sh:path fi:needsArchitecture ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ( fi:ArmOnly fi:X86Only fi:EitherArchitecture )
+    ], [
+        sh:path e:replaces ;
+        sh:maxCount 1 ;
+        sh:class fi:MachineNeeds
+    ] .
+
+# A task may state its need; none means either.
+fi:TaskNeedShape a sh:NodeShape ;
+    sh:targetClass e:Task ;
+    sx:selftestFixture """t:k a e:Task ; fi:needsArchitecture fi:ArmOnly, fi:X86Only .""" ;
+    sh:property [
+        sh:path fi:needsArchitecture ;
+        sh:maxCount 1 ;
+        sh:in ( fi:ArmOnly fi:X86Only fi:EitherArchitecture )
+    ] .
+
+fi:PlacementShape a sh:NodeShape ;
+    sh:targetClass fi:Placement ;
+    sh:property [
+        sh:path fi:forWork ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:or ( [ sh:class e:Task ] [ sh:class e:Stream ] )
+    ], [
+        sh:path fi:onMachine ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class fi:Machine
+    ], [
+        sh:path fi:placedAt ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime
+    ], [
+        sh:path fi:placedBy ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class e:Party
+    ], [
+        sh:path fi:placesSession ;
+        sh:maxCount 1 ;
+        sh:class e:Session
+    ], [
+        sh:path fi:compared ;
+        sh:minCount 1 ;
+        sh:class fi:LoadReading
+    ] .
+
+# --- Machines: names and dated records ----------------------------------------
+
+fi:UniqueMachineName a sh:NodeShape ;
+    sh:targetClass fi:Machine ;
+    sx:selftestFixture """t:a a fi:Machine ; fi:machineName "box" . t:b a fi:Machine ; fi:machineName "box" .""" ;
+    sh:sparql [
+        sh:message "Another machine has the same name. Two machines can report the same host name; give one of them another name." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT $this WHERE { $this fi:machineName ?n . ?other fi:machineName ?n . FILTER (!sameTerm($this, ?other)) }"""
+    ] .
+
+fi:MachineHasHardwareRecord a sh:NodeShape ;
+    sh:targetClass fi:Machine ;
+    sx:selftestFixture """t:m a fi:Machine .""" ;
+    sh:sparql [
+        sh:message "This machine has no hardware record. A machine reports what it is made of when it asks to pair." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT $this WHERE { FILTER NOT EXISTS { ?hw fi:forMachine $this ; a fi:HardwareRecord } }"""
+    ] .
+
+# Hardware records, measurements, machine settings, capacity shares and machine
+# needs are dated records: one current record per subject, and a new one
+# replaces an earlier one of the same subject.
+fi:OneCurrentMachineRecord a sh:NodeShape ;
+    sh:targetClass fi:HardwareRecord, fi:CapacityMeasurement, fi:MachineSettings, fi:CapacityShare, fi:MachineNeeds ;
+    sx:selftestFixture """t:m a fi:Machine . t:a a fi:HardwareRecord ; fi:forMachine t:m . t:b a fi:HardwareRecord ; fi:forMachine t:m .""" ;
+    sh:sparql [
+        sh:message "Another current record of this kind exists for the same machine, pairing, stream or deployment; a new record must replace the last." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT DISTINCT $this WHERE {
+            {
+                $this a fi:HardwareRecord ; fi:forMachine ?x .
+                ?other a fi:HardwareRecord ; fi:forMachine ?x .
+            }
+            UNION
+            {
+                $this a fi:CapacityMeasurement ; fi:forMachine ?x .
+                ?other a fi:CapacityMeasurement ; fi:forMachine ?x .
+            }
+            UNION
+            {
+                $this a fi:MachineSettings ; fi:forMachine ?x .
+                ?other a fi:MachineSettings ; fi:forMachine ?x .
+            }
+            UNION
+            {
+                $this a fi:CapacityShare ; fi:forPairing ?x .
+                ?other a fi:CapacityShare ; fi:forPairing ?x .
+            }
+            UNION
+            {
+                $this a fi:MachineNeeds ; fi:appliesTo ?x .
+                ?other a fi:MachineNeeds ; fi:appliesTo ?x .
+            }
+            FILTER NOT EXISTS { ?n e:replaces $this }
+            FILTER NOT EXISTS { ?m e:replaces ?other }
+            FILTER (!sameTerm($this, ?other))
+        }"""
+    ] .
+
+fi:ReplacesAnEarlierMachineRecord a sh:NodeShape ;
+    sh:targetClass fi:HardwareRecord, fi:CapacityMeasurement, fi:MachineSettings, fi:CapacityShare, fi:MachineNeeds ;
+    sx:selftestFixture """t:m a fi:Machine . t:old a fi:HardwareRecord ; fi:forMachine t:m ; e:effectiveFrom "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:new a fi:HardwareRecord ; fi:forMachine t:m ; e:effectiveFrom "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:replaces t:old .""" ;
+    sh:sparql [
+        sh:message "This record replaces one for another machine, pairing, stream or deployment, or one dated at the same time or later." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT DISTINCT $this WHERE {
+            {
+                $this e:replaces ?old ; fi:forMachine ?x ; e:effectiveFrom ?mine .
+                OPTIONAL { ?old fi:forMachine ?oldX }
+                OPTIONAL { ?old e:effectiveFrom ?theirs }
+            }
+            UNION
+            {
+                $this e:replaces ?old ; fi:forMachine ?x ; fi:measuredAt ?mine .
+                OPTIONAL { ?old fi:forMachine ?oldX }
+                OPTIONAL { ?old fi:measuredAt ?theirs }
+            }
+            UNION
+            {
+                $this e:replaces ?old ; fi:forPairing ?x ; e:effectiveFrom ?mine .
+                OPTIONAL { ?old fi:forPairing ?oldX }
+                OPTIONAL { ?old e:effectiveFrom ?theirs }
+            }
+            UNION
+            {
+                $this e:replaces ?old ; fi:appliesTo ?x ; e:effectiveFrom ?mine .
+                OPTIONAL { ?old fi:appliesTo ?oldX }
+                OPTIONAL { ?old e:effectiveFrom ?theirs }
+            }
+            FILTER (!BOUND(?oldX) || ?oldX != ?x || !BOUND(?theirs) || ?theirs >= ?mine)
+        }"""
+    ] .
+
+# --- Measurements and readings ------------------------------------------------
+
+fi:MeasurementScoresEveryCoreGroup a sh:NodeShape ;
+    sh:targetClass fi:CapacityMeasurement ;
+    sx:selftestFixture """t:hw a fi:HardwareRecord ; fi:hasCoreGroup t:p, t:e . t:c a fi:CapacityMeasurement ; fi:measures t:hw ; fi:hasCoreScore t:s . t:s fi:forCoreGroup t:p .""" ;
+    sh:sparql [
+        sh:message "This measurement must score each core group of the hardware it measured exactly once, and no other group." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT DISTINCT $this WHERE {
+            {
+                $this fi:measures ?hw .
+                ?hw fi:hasCoreGroup ?g .
+                FILTER NOT EXISTS { $this fi:hasCoreScore ?s . ?s fi:forCoreGroup ?g }
+            }
+            UNION
+            {
+                $this fi:measures ?hw ; fi:hasCoreScore ?s .
+                ?s fi:forCoreGroup ?g .
+                FILTER NOT EXISTS { ?hw fi:hasCoreGroup ?g }
+            }
+            UNION
+            {
+                $this fi:hasCoreScore ?a, ?b .
+                ?a fi:forCoreGroup ?g .
+                ?b fi:forCoreGroup ?g .
+                FILTER (!sameTerm(?a, ?b))
+            }
+        }"""
+    ] .
+
+fi:MeasurementFitsItsHardware a sh:NodeShape ;
+    sh:targetClass fi:CapacityMeasurement ;
+    sx:selftestFixture """t:m1 a fi:Machine . t:m2 a fi:Machine . t:hw a fi:HardwareRecord ; fi:forMachine t:m2 ; e:effectiveFrom "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:c a fi:CapacityMeasurement ; fi:forMachine t:m1 ; fi:measures t:hw ; fi:measuredAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This measurement measured another machine's hardware, or hardware recorded after the measurement." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this fi:forMachine ?m ; fi:measures ?hw ; fi:measuredAt ?at .
+            OPTIONAL { ?hw fi:forMachine ?hwMachine }
+            OPTIONAL { ?hw e:effectiveFrom ?from }
+            FILTER (!BOUND(?hwMachine) || ?hwMachine != ?m || !BOUND(?from) || ?from > ?at)
+        }"""
+    ] .
+
+fi:ReadingFitsItsMeasurement a sh:NodeShape ;
+    sh:targetClass fi:LoadReading ;
+    sx:selftestFixture """t:m1 a fi:Machine . t:m2 a fi:Machine . t:c a fi:CapacityMeasurement ; fi:forMachine t:m2 ; fi:measuredAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:r a fi:LoadReading ; fi:forMachine t:m1 ; fi:basedOn t:c ; fi:readAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This reading is based on another machine's measurement, or on one taken after the reading." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this fi:forMachine ?m ; fi:basedOn ?c ; fi:readAt ?at .
+            OPTIONAL { ?c fi:forMachine ?cMachine }
+            OPTIONAL { ?c fi:measuredAt ?measured }
+            FILTER (!BOUND(?cMachine) || ?cMachine != ?m || !BOUND(?measured) || ?measured > ?at)
+        }"""
+    ] .
+
+# --- Pairing and sharing ------------------------------------------------------
+
+fi:PairingApprovedByAMember a sh:NodeShape ;
+    sh:targetClass fi:Pairing ;
+    sx:selftestFixture """t:d a e:Deployment ; e:hasMember t:ana . t:ana a e:Person . t:ben a e:Person . t:p a fi:Pairing ; fi:withDeployment t:d ; fi:approvedBy t:ben .""" ;
+    sh:sparql [
+        sh:message "This pairing was approved by someone who doesn't work in its deployment." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this fi:withDeployment ?d ; fi:approvedBy ?who .
+            FILTER NOT EXISTS { ?d e:hasMember ?who }
+            FILTER NOT EXISTS { ?who e:inGroup ?g . ?d e:hasMember ?g }
+        }"""
+    ] .
+
+fi:PairingDatesInOrder a sh:NodeShape ;
+    sh:targetClass fi:Pairing ;
+    sx:selftestFixture """t:p a fi:Pairing ; fi:requestedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; fi:approvedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; fi:approvedBy t:ana .""" ;
+    sh:sparql [
+        sh:message "This pairing's dates are out of order, or it has an approval time without an approver (or the reverse), or it was unpaired before it was approved." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this fi:requestedAt ?asked .
+            OPTIONAL { $this fi:approvedAt ?approved }
+            OPTIONAL { $this fi:approvedBy ?who }
+            OPTIONAL { $this fi:unpairedAt ?ended }
+            FILTER (
+                (BOUND(?approved) != BOUND(?who)) ||
+                (BOUND(?approved) && ?approved < ?asked) ||
+                (BOUND(?ended) && (!BOUND(?approved) || ?ended < ?approved))
+            )
+        }"""
+    ] .
+
+fi:OneOpenPairingPerDeployment a sh:NodeShape ;
+    sh:targetClass fi:Pairing ;
+    sx:selftestFixture """t:m a fi:Machine . t:d a e:Deployment . t:a a fi:Pairing ; fi:forMachine t:m ; fi:withDeployment t:d ; fi:approvedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:b a fi:Pairing ; fi:forMachine t:m ; fi:withDeployment t:d ; fi:approvedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "The machine has another approved pairing with the same deployment that hasn't ended." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this fi:forMachine ?m ; fi:withDeployment ?d ; fi:approvedAt ?a1 .
+            FILTER NOT EXISTS { $this fi:unpairedAt ?e1 }
+            ?other fi:forMachine ?m ; fi:withDeployment ?d ; fi:approvedAt ?a2 .
+            FILTER NOT EXISTS { ?other fi:unpairedAt ?e2 }
+            FILTER (!sameTerm($this, ?other))
+        }"""
+    ] .
+
+# How a machine is split is decided by the people who keep it: its outside
+# reserve, and each paired deployment's weight and minimum share. Members of
+# a deployment paired with the machine can't set these unless they keep it.
+fi:SetByAKeeper a sh:NodeShape ;
+    sh:targetClass fi:MachineSettings, fi:CapacityShare ;
+    sx:selftestFixture """t:m a fi:Machine ; fi:keptBy t:ana . t:ana a e:Person . t:ben a e:Person . t:s a fi:MachineSettings ; fi:forMachine t:m ; fi:setBy t:ben .""" ;
+    sh:sparql [
+        sh:message "This setting was made by someone who doesn't keep the machine." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this fi:setBy ?who .
+            { $this fi:forMachine ?m } UNION { $this fi:forPairing ?p . ?p fi:forMachine ?m }
+            FILTER NOT EXISTS { ?m fi:keptBy ?who }
+            FILTER NOT EXISTS { ?who e:inGroup ?g . ?m fi:keptBy ?g }
+        }"""
+    ] .
+
+# The current outside reserve and the current minimum shares of the machine's
+# open pairings must fit in the whole machine.
+fi:MachineSplitFits a sh:NodeShape ;
+    sh:targetClass fi:Machine ;
+    sx:selftestFixture """t:m a fi:Machine . t:s a fi:MachineSettings ; fi:forMachine t:m ; fi:outsideReserve 0.5 . t:p a fi:Pairing ; fi:forMachine t:m ; fi:approvedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:c a fi:CapacityShare ; fi:forPairing t:p ; fi:minimumShare 0.75 .""" ;
+    sh:sparql [
+        sh:message "This machine's outside reserve and the minimum shares of the deployments paired with it add up to more than the whole machine." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            {
+                ?s a fi:MachineSettings ; fi:forMachine $this ; fi:outsideReserve ?part .
+                FILTER NOT EXISTS { ?newer e:replaces ?s }
+            }
+            UNION
+            {
+                ?p fi:forMachine $this ; fi:approvedAt ?approved .
+                FILTER NOT EXISTS { ?p fi:unpairedAt ?ended }
+                ?c a fi:CapacityShare ; fi:forPairing ?p ; fi:minimumShare ?part .
+                FILTER NOT EXISTS { ?newer e:replaces ?c }
+            }
+        }
+        GROUP BY $this
+        HAVING (SUM(?part) > 1)"""
+    ] .
+
+# --- What work needs ----------------------------------------------------------
+# A task's need is fixed when it is handed out. If its stream, or else its
+# deployment, then needed one architecture, the task must say what it needs,
+# so it can't fall back to "either" by omission.
+
+fi:TaskStatesItsNeed a sh:NodeShape ;
+    sh:targetClass e:Task ;
+    sx:selftestFixture """t:s a e:Stream . t:k a e:Task ; e:inStream t:s ; e:handedOutAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:n a fi:MachineNeeds ; fi:appliesTo t:s ; fi:needsArchitecture fi:ArmOnly ; e:effectiveFrom "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This task states no architecture need, but its stream or deployment needed one architecture when it was handed out." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT DISTINCT $this WHERE {
+            FILTER NOT EXISTS { $this fi:needsArchitecture ?own }
+            {
+                $this e:inStream ?s ; e:handedOutAt ?out .
+                ?n fi:appliesTo ?s ; fi:needsArchitecture ?need ; e:effectiveFrom ?from .
+                FILTER (?from <= ?out)
+                FILTER NOT EXISTS { ?newer e:replaces ?n ; e:effectiveFrom ?nf . FILTER (?nf <= ?out) }
+            }
+            UNION
+            {
+                $this e:inStream ?s ; e:handedOutAt ?out .
+                ?s e:inDeployment ?d .
+                ?n fi:appliesTo ?d ; fi:needsArchitecture ?need ; e:effectiveFrom ?from .
+                FILTER (?from <= ?out)
+                FILTER NOT EXISTS { ?newer e:replaces ?n ; e:effectiveFrom ?nf . FILTER (?nf <= ?out) }
+                FILTER NOT EXISTS { ?sn fi:appliesTo ?s ; e:effectiveFrom ?sf . FILTER (?sf <= ?out) }
+            }
+            FILTER (?need != fi:EitherArchitecture)
+        }"""
+    ] .
+
+# --- Placement ----------------------------------------------------------------
+
+fi:PlacementOnAPairedMachine a sh:NodeShape ;
+    sh:targetClass fi:Placement ;
+    sx:selftestFixture """t:d a e:Deployment . t:s a e:Stream ; e:inDeployment t:d . t:m a fi:Machine . t:p a fi:Placement ; fi:forWork t:s ; fi:onMachine t:m ; fi:placedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This work was placed on a machine that wasn't paired with its deployment at the time." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this fi:forWork ?work ; fi:onMachine ?m ; fi:placedAt ?at .
+            { ?work e:inDeployment ?d } UNION { ?work e:inStream ?s . ?s e:inDeployment ?d }
+            FILTER NOT EXISTS {
+                ?p fi:forMachine ?m ; fi:withDeployment ?d ; fi:approvedAt ?approved .
+                OPTIONAL { ?p fi:unpairedAt ?ended }
+                FILTER (?approved <= ?at && (!BOUND(?ended) || ?at < ?ended))
+            }
+        }"""
+    ] .
+
+# The need is the task's own, or for stream work the stream's machine needs in
+# effect, or else its deployment's. The machine's architecture is the one in
+# the hardware record in effect when the work was placed.
+fi:PlacementFitsTheArchitecture a sh:NodeShape ;
+    sh:targetClass fi:Placement ;
+    sx:selftestFixture """t:m a fi:Machine . t:hw a fi:HardwareRecord ; fi:forMachine t:m ; fi:architecture fi:X86 ; e:effectiveFrom "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:k a e:Task ; fi:needsArchitecture fi:ArmOnly . t:p a fi:Placement ; fi:forWork t:k ; fi:onMachine t:m ; fi:placedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This work needs another chip architecture than the machine it was placed on." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT DISTINCT $this WHERE {
+            $this fi:forWork ?work ; fi:onMachine ?m ; fi:placedAt ?at .
+            ?hw fi:forMachine ?m ; fi:architecture ?arch ; e:effectiveFrom ?hf .
+            FILTER (?hf <= ?at)
+            FILTER NOT EXISTS { ?nhw e:replaces ?hw ; e:effectiveFrom ?nhf . FILTER (?nhf <= ?at) }
+            {
+                ?work fi:needsArchitecture ?need
+            }
+            UNION
+            {
+                $this fi:placedAt ?t .
+                ?work a e:Stream .
+                ?n fi:appliesTo ?work ; fi:needsArchitecture ?need ; e:effectiveFrom ?nf .
+                FILTER (?nf <= ?t)
+                FILTER NOT EXISTS { ?nn e:replaces ?n ; e:effectiveFrom ?nnf . FILTER (?nnf <= ?t) }
+            }
+            UNION
+            {
+                $this fi:placedAt ?t .
+                ?work a e:Stream ; e:inDeployment ?d .
+                ?n fi:appliesTo ?d ; fi:needsArchitecture ?need ; e:effectiveFrom ?nf .
+                FILTER (?nf <= ?t)
+                FILTER NOT EXISTS { ?nn e:replaces ?n ; e:effectiveFrom ?nnf . FILTER (?nnf <= ?t) }
+                FILTER NOT EXISTS { ?sn fi:appliesTo ?work ; e:effectiveFrom ?sf . FILTER (?sf <= ?t) }
+            }
+            FILTER ((?need = fi:ArmOnly && ?arch != fi:Arm) || (?need = fi:X86Only && ?arch != fi:X86))
+        }"""
+    ] .
+
+# Compared readings: one per machine, none after the placement, the chosen
+# machine's among them, based on a measurement of the hardware in effect.
+fi:PlacementComparedSoundReadings a sh:NodeShape ;
+    sh:targetClass fi:Placement ;
+    sx:selftestFixture """t:m a fi:Machine . t:other a fi:Machine . t:r a fi:LoadReading ; fi:forMachine t:other ; fi:readAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:p a fi:Placement ; fi:onMachine t:m ; fi:placedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; fi:compared t:r .""" ;
+    sh:sparql [
+        sh:message "This placement's readings are wrong: none is of the chosen machine, one was read after the placement, or two are of the same machine." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT DISTINCT $this WHERE {
+            {
+                $this fi:onMachine ?m .
+                FILTER NOT EXISTS { $this fi:compared ?mine . ?mine fi:forMachine ?m }
+            }
+            UNION
+            {
+                $this fi:placedAt ?at ; fi:compared ?r .
+                ?r fi:readAt ?readAt .
+                FILTER (?readAt > ?at)
+            }
+            UNION
+            {
+                $this fi:compared ?a, ?b .
+                ?a fi:forMachine ?x .
+                ?b fi:forMachine ?x .
+                FILTER (!sameTerm(?a, ?b))
+            }
+        }"""
+    ] .
+
+fi:PlacedOnAMeasuredMachine a sh:NodeShape ;
+    sh:targetClass fi:Placement ;
+    sx:selftestFixture """t:m a fi:Machine . t:old a fi:HardwareRecord ; fi:forMachine t:m ; e:effectiveFrom "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:new a fi:HardwareRecord ; fi:forMachine t:m ; e:replaces t:old ; e:effectiveFrom "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:c a fi:CapacityMeasurement ; fi:measures t:old . t:r a fi:LoadReading ; fi:forMachine t:m ; fi:basedOn t:c . t:p a fi:Placement ; fi:onMachine t:m ; fi:compared t:r ; fi:placedAt "2026-12-03T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "The chosen machine's reading is based on a measurement of hardware it no longer had; it must be measured again after a hardware change before work is placed on it." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this fi:onMachine ?m ; fi:placedAt ?at ; fi:compared ?r .
+            ?r fi:forMachine ?m ; fi:basedOn ?c .
+            ?c fi:measures ?hw .
+            ?newer e:replaces ?hw ; e:effectiveFrom ?nf .
+            FILTER (?nf <= ?at)
+        }"""
+    ] .
+
+# Placement by free capacity alone: no compared machine had more free capacity
+# than the chosen one. The placing seat compares only machines that fit, so a
+# preference for any machine shows up here.
+fi:PlacedWhereMostCapacityIsFree a sh:NodeShape ;
+    sh:targetClass fi:Placement ;
+    sx:selftestFixture """t:m a fi:Machine . t:other a fi:Machine . t:mine a fi:LoadReading ; fi:forMachine t:m ; fi:freeCapacity 2.0 . t:theirs a fi:LoadReading ; fi:forMachine t:other ; fi:freeCapacity 9.0 . t:p a fi:Placement ; fi:onMachine t:m ; fi:compared t:mine, t:theirs .""" ;
+    sh:sparql [
+        sh:message "Another machine this placement compared had more free capacity than the one chosen." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT DISTINCT $this WHERE {
+            $this fi:onMachine ?m ; fi:compared ?mine, ?theirs .
+            ?mine fi:forMachine ?m ; fi:freeCapacity ?free .
+            ?theirs fi:forMachine ?x ; fi:freeCapacity ?more .
+            FILTER (?x != ?m && ?more > ?free)
+        }"""
+    ] .

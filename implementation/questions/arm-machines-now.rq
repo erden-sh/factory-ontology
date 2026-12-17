@@ -2,10 +2,11 @@
 # @expect  rows == 2
 # @from    A machine fits when its current hardware record says Arm and it has an approved pairing with the deployment that hasn't ended.
 PREFIX e: <https://erden.sh/o/erden/factory#>
+PREFIX fi: <https://erden.sh/o/erden/factory-implementation#>
 SELECT DISTINCT ?deployment ?machine
 WHERE {
-    ?hw e:forMachine ?machine ; e:architecture e:Arm .
+    ?hw fi:forMachine ?machine ; fi:architecture fi:Arm .
     FILTER NOT EXISTS { ?newer e:replaces ?hw }
-    ?p e:forMachine ?machine ; e:withDeployment ?deployment ; e:approvedAt ?approved .
-    FILTER NOT EXISTS { ?p e:unpairedAt ?ended }
+    ?p fi:forMachine ?machine ; fi:withDeployment ?deployment ; fi:approvedAt ?approved .
+    FILTER NOT EXISTS { ?p fi:unpairedAt ?ended }
 }

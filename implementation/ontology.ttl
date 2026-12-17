@@ -1,0 +1,409 @@
+@prefix fi: <https://erden.sh/o/erden/factory-implementation#> .
+@prefix e: <https://erden.sh/o/erden/factory#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+
+<https://erden.sh/o/erden/factory-implementation> a owl:Ontology ;
+    rdfs:label "Factory implementation: machines, capacity and placement" ;
+    dct:title "Factory implementation: machines, capacity and placement"@en ;
+    dct:description "How a factory's work runs in practice: the machines it uses, what they are made of, their measured capacity, how deployments share them, and where each session is placed. The same for every kind of factory."@en ;
+    rdfs:comment "Sits on the abstract factory (@erden/factory) and is still a base layer: nothing here is about what a factory produces. It is about the capacity a factory has and how it splits work. Environment layers (an operating system, a tool, where a machine runs) build on it. It never redefines a factory term: its dated, replaceable and stated records join the factory's extension points as subclasses. Records are only added, as in the factory layer." ;
+    dct:created "2026-12-13"^^xsd:date ;
+    dct:modified "2026-12-17"^^xsd:date ;
+    dct:creator "Ingenio Ventures Inc." .
+
+dct:title a owl:AnnotationProperty .
+
+dct:description a owl:AnnotationProperty .
+
+dct:created a owl:AnnotationProperty .
+
+dct:modified a owl:AnnotationProperty .
+
+dct:creator a owl:AnnotationProperty .
+
+# --- Machines ------------------------------------------------------------------
+# A machine is not part of any one deployment: several deployments can share it.
+# Its own records (hardware, measurements, load, settings, shares) are kept by
+# the machine's coordinator, which knows each deployment only by an opaque id.
+# A deployment keeps its pairings and placements in its own data.
+
+fi:Machine a owl:Class ;
+    rdfs:label "machine" ;
+    rdfs:comment "A computer that does factory work: runs sessions, checks, builds and tests. It belongs to no deployment; it is paired with one or more. What it is made of is kept in dated hardware records, what it can do in measurements, and how busy it is in load readings." .
+
+fi:machineName a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "machine name" ;
+    rdfs:comment "The name people and tools use for the machine, unique among machines. Not the host name it reports, which two machines can share." ;
+    rdfs:domain fi:Machine ;
+    rdfs:range xsd:string .
+
+fi:keptBy a owl:ObjectProperty ;
+    rdfs:label "kept by" ;
+    rdfs:comment "A person or group who looks after the machine. They decide what applies to the machine as a whole: how much it keeps free for work outside the factory, and how the deployments paired with it share it (each one's weight and minimum share). The deployments that share the machine do not decide this, so one deployment's members cannot take capacity from another." ;
+    rdfs:domain fi:Machine ;
+    rdfs:range e:Principal .
+
+fi:forMachine a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "for machine" ;
+    rdfs:comment "The machine a hardware record, measurement, load reading, pairing or machine settings record is about." ;
+    rdfs:domain [
+        a owl:Class ;
+        owl:unionOf ( fi:HardwareRecord fi:CapacityMeasurement fi:LoadReading fi:Pairing fi:MachineSettings )
+    ] ;
+    rdfs:range fi:Machine .
+
+# --- What a machine is made of -------------------------------------------------
+
+fi:HardwareRecord a owl:Class ;
+    rdfs:label "hardware record" ;
+    rdfs:comment "A dated record of what a machine is made of, as the machine reports it: its chip architecture, its groups of cores, its memory and its GPUs. A hardware change adds a new record that replaces the last, and the machine is measured again." .
+
+fi:architecture a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "architecture" ;
+    rdfs:comment "The chip architecture of the machine's processors." ;
+    rdfs:domain fi:HardwareRecord ;
+    rdfs:range fi:Architecture .
+
+fi:Architecture a owl:Class ;
+    rdfs:label "architecture" ;
+    rdfs:comment "A chip architecture: Arm or x86. A fixed set; a new one is added only in a new version of this layer." .
+
+fi:Arm a fi:Architecture ;
+    rdfs:label "Arm" ;
+    rdfs:comment "64-bit Arm (arm64, aarch64): Apple silicon, NVIDIA GB10." .
+
+fi:X86 a fi:Architecture ;
+    rdfs:label "x86" ;
+    rdfs:comment "64-bit x86 (x86_64, amd64): Intel and AMD." .
+
+fi:hasCoreGroup a owl:ObjectProperty ;
+    rdfs:label "has core group" ;
+    rdfs:comment "A group of identical cores in the machine. A machine with one kind of core has one group; others have two or more, such as performance and efficiency cores. Each group is measured on its own, because its cores are not equal to the others'." ;
+    rdfs:domain fi:HardwareRecord ;
+    rdfs:range fi:CoreGroup .
+
+fi:CoreGroup a owl:Class ;
+    rdfs:label "core group" ;
+    rdfs:comment "The cores of one kind in a machine: what the machine calls them and how many processors the system schedules work on (with two threads per core, twice the cores). Kinds are not a fixed set: machines name them differently, and some have three." .
+
+fi:coreKind a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "core kind" ;
+    rdfs:comment "The kind of core as the machine reports it, such as Performance, Efficiency or a core model name. Placement never reads it; it reads the group's measured capacity." ;
+    rdfs:domain fi:CoreGroup ;
+    rdfs:range xsd:string .
+
+fi:cpuCount a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "processor count" ;
+    rdfs:comment "How many processors of this kind the system schedules work on." ;
+    rdfs:domain fi:CoreGroup ;
+    rdfs:range xsd:integer .
+
+fi:memoryGiB a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "memory (GiB)" ;
+    rdfs:comment "Memory in GiB: the machine's main memory, or a GPU's own memory." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( fi:HardwareRecord fi:Gpu ) ] ;
+    rdfs:range xsd:decimal .
+
+fi:hasGpu a owl:ObjectProperty ;
+    rdfs:label "has GPU" ;
+    rdfs:comment "A GPU the factory can use on this machine." ;
+    rdfs:domain fi:HardwareRecord ;
+    rdfs:range fi:Gpu .
+
+fi:Gpu a owl:Class ;
+    rdfs:label "GPU" ;
+    rdfs:comment "A graphics processor: its model and either its own memory or that it shares the machine's memory." .
+
+fi:gpuModel a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "GPU model" ;
+    rdfs:comment "The GPU's model as the machine reports it." ;
+    rdfs:domain fi:Gpu ;
+    rdfs:range xsd:string .
+
+fi:sharesMemory a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "shares memory" ;
+    rdfs:comment "True when the GPU uses the machine's main memory instead of its own (unified memory), as on Apple silicon and NVIDIA GB10. Such a GPU has no memory of its own on record." ;
+    rdfs:domain fi:Gpu ;
+    rdfs:range xsd:boolean .
+
+# --- Capacity: measured, not counted -------------------------------------------
+
+fi:CapacityUnit a owl:Class ;
+    rdfs:label "capacity unit" ;
+    rdfs:comment "The unit capacity is stated in. There is one: the factory capacity unit." .
+
+fi:FactoryCapacityUnit a fi:CapacityUnit ;
+    rdfs:label "factory capacity unit" ;
+    rdfs:comment "One shared unit for how much factory work a machine can do, so machines of any kind compare directly. A core group's capacity is how many runs of the reference benchmark it finishes per baseline time with one run on each of its processors at once. So one unit is about one processor that finishes a run in the baseline time; the first baseline is set from one processor of the factory's first machine. Every capacity, score and free capacity in this layer is a decimal in this unit." .
+
+fi:Benchmark a owl:Class ;
+    rdfs:label "benchmark" ;
+    rdfs:comment "The reference job every machine runs to measure its capacity: a typical factory job, installing a project's dependencies and running its tests, from a fixed copy and a local package cache so the network does not count. Once machines are measured with it, it is not edited. A new benchmark replaces it, with a baseline time set so a machine scores the same on both, which keeps the unit stable." .
+
+fi:baselineSeconds a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "baseline seconds" ;
+    rdfs:comment "The time that counts as one factory capacity unit for this benchmark." ;
+    rdfs:domain fi:Benchmark ;
+    rdfs:range xsd:decimal .
+
+fi:CapacityMeasurement a owl:Class ;
+    rdfs:label "capacity measurement" ;
+    rdfs:comment "A dated record of one run of the benchmark on a machine: which hardware record it measured, with which benchmark, and the capacity of each core group. The machine runs it when it joins and after every hardware change. A new measurement replaces the last. The machine's capacity is the sum of its groups' capacities." .
+
+fi:measures a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "measures" ;
+    rdfs:comment "The hardware record this measurement was taken on." ;
+    rdfs:domain fi:CapacityMeasurement ;
+    rdfs:range fi:HardwareRecord .
+
+fi:withBenchmark a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "with benchmark" ;
+    rdfs:comment "The benchmark that was run." ;
+    rdfs:domain fi:CapacityMeasurement ;
+    rdfs:range fi:Benchmark .
+
+fi:measuredAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "measured at" ;
+    rdfs:comment "When the benchmark finished." ;
+    rdfs:domain fi:CapacityMeasurement ;
+    rdfs:range xsd:dateTime .
+
+fi:hasCoreScore a owl:ObjectProperty ;
+    rdfs:label "has core score" ;
+    rdfs:comment "The measured capacity of one core group." ;
+    rdfs:domain fi:CapacityMeasurement ;
+    rdfs:range fi:CoreScore .
+
+fi:CoreScore a owl:Class ;
+    rdfs:label "core score" ;
+    rdfs:comment "What one core group can do, in factory capacity units: runs of the benchmark finished per baseline time with one run on each of the group's processors at once, the way factory work loads them." .
+
+fi:forCoreGroup a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "for core group" ;
+    rdfs:comment "The core group this score is for." ;
+    rdfs:domain fi:CoreScore ;
+    rdfs:range fi:CoreGroup .
+
+fi:capacity a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "capacity" ;
+    rdfs:comment "The group's capacity in factory capacity units." ;
+    rdfs:domain fi:CoreScore ;
+    rdfs:range xsd:decimal .
+
+fi:LoadReading a owl:Class ;
+    rdfs:label "load reading" ;
+    rdfs:comment "How busy a machine was at one moment, counting all work on it, the factory's and anyone else's: its free capacity in factory capacity units, worked out from how busy each core group was and the measurement it is based on. Machines send readings often; a placement names the readings it compared, so they stay on record." .
+
+fi:basedOn a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "based on" ;
+    rdfs:comment "The capacity measurement this reading's free capacity is worked out from." ;
+    rdfs:domain fi:LoadReading ;
+    rdfs:range fi:CapacityMeasurement .
+
+fi:readAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "read at" ;
+    rdfs:comment "When the machine took the reading." ;
+    rdfs:domain fi:LoadReading ;
+    rdfs:range xsd:dateTime .
+
+fi:freeCapacity a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "free capacity" ;
+    rdfs:comment "Capacity the factory could use at that moment, in factory capacity units, after work already running and any capacity the machine keeps free for work outside the factory." ;
+    rdfs:domain fi:LoadReading ;
+    rdfs:range xsd:decimal .
+
+fi:loadAverage a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "load average" ;
+    rdfs:comment "The system's five-minute load average, for people to read. Placement reads free capacity instead." ;
+    rdfs:domain fi:LoadReading ;
+    rdfs:range xsd:decimal .
+
+fi:freeMemoryGiB a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "free memory (GiB)" ;
+    rdfs:comment "Main memory available at that moment, in GiB." ;
+    rdfs:domain fi:LoadReading ;
+    rdfs:range xsd:decimal .
+
+# --- Pairing and sharing -------------------------------------------------------
+
+fi:Pairing a owl:Class ;
+    rdfs:label "pairing" ;
+    rdfs:comment "A machine joined to one deployment: asked for from the machine, approved by a person who works in the deployment, and later perhaps ended. While a pairing is approved and not ended, the deployment can place work on the machine. A machine can be paired with several deployments at once; each sees only its own pairing." .
+
+fi:withDeployment a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "with deployment" ;
+    rdfs:comment "The deployment the machine is paired with." ;
+    rdfs:domain fi:Pairing ;
+    rdfs:range e:Deployment .
+
+fi:requestedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "requested at" ;
+    rdfs:comment "When the machine asked to pair. A request nobody approves stays on record as never approved." ;
+    rdfs:domain fi:Pairing ;
+    rdfs:range xsd:dateTime .
+
+fi:approvedBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "approved by" ;
+    rdfs:comment "The person who approved the pairing: someone who works in the deployment, directly or through a group." ;
+    rdfs:domain fi:Pairing ;
+    rdfs:range e:Person .
+
+fi:approvedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "approved at" ;
+    rdfs:comment "When the pairing was approved." ;
+    rdfs:domain fi:Pairing ;
+    rdfs:range xsd:dateTime .
+
+fi:unpairedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "unpaired at" ;
+    rdfs:comment "When the pairing ended. Pairing the same machine again later is a new pairing." ;
+    rdfs:domain fi:Pairing ;
+    rdfs:range xsd:dateTime .
+
+fi:MachineSettings a owl:Class ;
+    rdfs:label "machine settings" ;
+    rdfs:comment "A dated record of what the people who keep a machine decided for it as a whole, such as how much of it to keep free for work outside the factory. Only a person who keeps the machine sets it. A change adds a new record that replaces the last." .
+
+fi:outsideReserve a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "outside reserve" ;
+    rdfs:comment "The share of the machine's capacity, from 0 to 1, kept free for work outside the factory, such as another organization's services on the same machine. Free capacity in load readings is counted after it, so placement still compares the machine by free capacity alone: a reserve neither prefers nor avoids it. A machine that shares its chips with other services sets one, because a reading is only a snapshot and those services can grow after work is placed. None means 0." ;
+    rdfs:domain fi:MachineSettings ;
+    rdfs:range xsd:decimal .
+
+fi:CapacityShare a owl:Class ;
+    rdfs:label "capacity share" ;
+    rdfs:comment "A dated record of how one deployment shares a machine with the others paired with it: a weight that counts only while several want capacity at once, and an optional minimum share. Capacity an idle deployment does not use goes to the busy ones. Only a person who keeps the machine sets it, not the deployments that share it. The minimum shares on a machine and its outside reserve together never exceed the whole machine. A change adds a new record that replaces the last." .
+
+fi:forPairing a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "for pairing" ;
+    rdfs:comment "The pairing, and so the machine and deployment, this share is for." ;
+    rdfs:domain fi:CapacityShare ;
+    rdfs:range fi:Pairing .
+
+fi:weight a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "weight" ;
+    rdfs:comment "The deployment's weight on this machine while others want capacity too. Equal weights share equally. None means 1." ;
+    rdfs:domain fi:CapacityShare ;
+    rdfs:range xsd:decimal .
+
+fi:minimumShare a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "minimum share" ;
+    rdfs:comment "The share of the machine's capacity, from 0 to 1, the deployment gets whenever it asks, whatever the weights." ;
+    rdfs:domain fi:CapacityShare ;
+    rdfs:range xsd:decimal .
+
+fi:setBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "set by" ;
+    rdfs:comment "The person who made this setting: someone who keeps the machine." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( fi:MachineSettings fi:CapacityShare ) ] ;
+    rdfs:range e:Person .
+
+# --- What work needs -----------------------------------------------------------
+
+fi:ArchitectureNeed a owl:Class ;
+    rdfs:label "architecture need" ;
+    rdfs:comment "Which chip architecture work must run on: Arm only, x86 only, or either. A fixed set of three. Work that states none runs on either." .
+
+fi:ArmOnly a fi:ArchitectureNeed ;
+    rdfs:label "Arm only" ;
+    rdfs:comment "The work runs only on Arm machines." .
+
+fi:X86Only a fi:ArchitectureNeed ;
+    rdfs:label "x86 only" ;
+    rdfs:comment "The work runs only on x86 machines." .
+
+fi:EitherArchitecture a fi:ArchitectureNeed ;
+    rdfs:label "either" ;
+    rdfs:comment "The work runs on Arm or x86 alike, and goes to the fitting machine with the most free capacity, with no preference for any machine. Stated only to set a task apart from a stream that needs one architecture." .
+
+fi:needsArchitecture a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "needs architecture" ;
+    rdfs:comment "Which architecture the work needs. On a task it is fixed when the task is handed out, usually copied from its stream's machine needs at that time; the seat handing it out may set another." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( e:Task fi:MachineNeeds ) ] ;
+    rdfs:range fi:ArchitectureNeed .
+
+fi:MachineNeeds a owl:Class ;
+    rdfs:label "machine needs" ;
+    rdfs:comment "A dated record of what work in a stream or deployment needs from a machine unless a task says otherwise. A stream's record takes the place of its deployment's. A change adds a new record that replaces the last; tasks already handed out keep theirs." .
+
+fi:appliesTo a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "applies to" ;
+    rdfs:comment "The deployment or stream these machine needs apply to." ;
+    rdfs:domain fi:MachineNeeds ;
+    rdfs:range e:Scope .
+
+# --- Placement -----------------------------------------------------------------
+
+fi:Placement a owl:Class ;
+    rdfs:label "placement" ;
+    rdfs:comment "One decision to run a piece of work on one machine: the session that holds a task's worker seat, or a check, build or test that a session sends elsewhere. It names the work, the machine, when, who placed it and the load readings it compared, so anyone can see later why the work went there. Work goes only to a machine paired with its deployment whose architecture fits; among those, to the one with the most free capacity, with no preference for any machine." .
+
+fi:forWork a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "for work" ;
+    rdfs:comment "What the run is for: a task, or a stream when a seat scoped to the stream runs it. Its architecture need is the task's, or else the stream's machine needs in effect, or else its deployment's; none means either." ;
+    rdfs:domain fi:Placement ;
+    rdfs:range e:Scope .
+
+fi:onMachine a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "on machine" ;
+    rdfs:comment "The machine the work was placed on." ;
+    rdfs:domain fi:Placement ;
+    rdfs:range fi:Machine .
+
+fi:placedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "placed at" ;
+    rdfs:comment "When the work was placed." ;
+    rdfs:domain fi:Placement ;
+    rdfs:range xsd:dateTime .
+
+fi:placedBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "placed by" ;
+    rdfs:comment "The seat or person that placed the work." ;
+    rdfs:domain fi:Placement ;
+    rdfs:range e:Party .
+
+fi:placesSession a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "places session" ;
+    rdfs:comment "The session placed, when the run is a session. Without it, the run is a check, build or test a session sent to the machine." ;
+    rdfs:domain fi:Placement ;
+    rdfs:range e:Session .
+
+fi:compared a owl:ObjectProperty ;
+    rdfs:label "compared" ;
+    rdfs:comment "A load reading the placement compared: the latest one of each machine that fit, the chosen machine's among them." ;
+    rdfs:domain fi:Placement ;
+    rdfs:range fi:LoadReading .
+
+# --- The factory's extension points -------------------------------------------
+
+fi:HardwareRecord rdfs:subClassOf e:Replaceable .
+
+fi:Benchmark rdfs:subClassOf e:Replaceable .
+
+fi:CapacityMeasurement rdfs:subClassOf e:Replaceable .
+
+fi:MachineSettings rdfs:subClassOf e:Replaceable .
+
+fi:CapacityShare rdfs:subClassOf e:Replaceable .
+
+fi:MachineNeeds rdfs:subClassOf e:Replaceable .
+
+fi:HardwareRecord rdfs:subClassOf e:Dated .
+
+fi:MachineSettings rdfs:subClassOf e:Dated .
+
+fi:CapacityShare rdfs:subClassOf e:Dated .
+
+fi:MachineNeeds rdfs:subClassOf e:Dated .
+
+fi:Benchmark rdfs:subClassOf e:Stated .
+
+# --- Disjointness ----------------------------------------------------------------
+# Nothing is two of these at once. The factory's own list cannot be added to
+# from here, so this layer states its own.
+
+[] a owl:AllDisjointClasses ;
+    owl:members ( fi:Machine fi:HardwareRecord fi:Architecture fi:CoreGroup fi:Gpu fi:CapacityUnit fi:Benchmark fi:CapacityMeasurement fi:CoreScore fi:LoadReading fi:Pairing fi:MachineSettings fi:CapacityShare fi:ArchitectureNeed fi:MachineNeeds fi:Placement ) .

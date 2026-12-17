@@ -2,5 +2,6 @@
 .vscode/
 webvowl/
 explorer/
+implementation/
 .agents/
 .research/
