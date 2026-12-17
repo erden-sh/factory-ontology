@@ -30,9 +30,15 @@ dct:creator a owl:AnnotationProperty .
 # the machine's coordinator, which knows each deployment only by an opaque id.
 # A deployment keeps its pairings and placements in its own data.
 
+fi:Compute a owl:Class ;
+    rdfs:label "compute" ;
+    rdfs:comment "Somewhere factory work runs. This layer defines one kind, the machine: a long-lived computer that is measured and sends load readings. Other kinds, such as an elastic pool that starts a fresh short-lived instance for each run (a container service or a serverless task), belong to later layers, which add them as subclasses with their own capacity records. Pairing and placement name compute, not a machine, so they hold for every kind." .
+
+fi:Machine rdfs:subClassOf fi:Compute .
+
 fi:Machine a owl:Class ;
     rdfs:label "machine" ;
-    rdfs:comment "A computer that does factory work: runs sessions, checks, builds and tests. It belongs to no deployment; it is paired with one or more. What it is made of is kept in dated hardware records, what it can do in measurements, and how busy it is in load readings." .
+    rdfs:comment "The long-lived kind of compute: a computer that does factory work: runs sessions, checks, builds and tests. It belongs to no deployment; it is paired with one or more. What it is made of is kept in dated hardware records, what it can do in measurements, and how busy it is in load readings." .
 
 fi:machineName a owl:DatatypeProperty, owl:FunctionalProperty ;
     rdfs:label "machine name" ;
@@ -48,10 +54,10 @@ fi:keptBy a owl:ObjectProperty ;
 
 fi:forMachine a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "for machine" ;
-    rdfs:comment "The machine a hardware record, measurement, load reading, pairing or machine settings record is about." ;
+    rdfs:comment "The machine a hardware record, measurement, load reading or machine settings record is about." ;
     rdfs:domain [
         a owl:Class ;
-        owl:unionOf ( fi:HardwareRecord fi:CapacityMeasurement fi:LoadReading fi:Pairing fi:MachineSettings )
+        owl:unionOf ( fi:HardwareRecord fi:CapacityMeasurement fi:LoadReading fi:MachineSettings )
     ] ;
     rdfs:range fi:Machine .
 
@@ -231,11 +237,17 @@ fi:freeMemoryGiB a owl:DatatypeProperty, owl:FunctionalProperty ;
 
 fi:Pairing a owl:Class ;
     rdfs:label "pairing" ;
-    rdfs:comment "A machine joined to one deployment: asked for from the machine, approved by a person who works in the deployment, and later perhaps ended. While a pairing is approved and not ended, the deployment can place work on the machine. A machine can be paired with several deployments at once; each sees only its own pairing." .
+    rdfs:comment "Compute joined to one deployment: asked for from the compute (a machine asks for itself), approved by a person who works in the deployment, and later perhaps ended. While a pairing is approved and not ended, the deployment can place work there. Compute can be paired with several deployments at once; each sees only its own pairing." .
+
+fi:pairs a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "pairs" ;
+    rdfs:comment "The compute this pairing joins to the deployment: a machine, or another kind of compute from a later layer." ;
+    rdfs:domain fi:Pairing ;
+    rdfs:range fi:Compute .
 
 fi:withDeployment a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "with deployment" ;
-    rdfs:comment "The deployment the machine is paired with." ;
+    rdfs:comment "The deployment the compute is paired with." ;
     rdfs:domain fi:Pairing ;
     rdfs:range e:Deployment .
 
@@ -339,7 +351,7 @@ fi:appliesTo a owl:ObjectProperty, owl:FunctionalProperty ;
 
 fi:Placement a owl:Class ;
     rdfs:label "placement" ;
-    rdfs:comment "One decision to run a piece of work on one machine: the session that holds a task's worker seat, or a check, build or test that a session sends elsewhere. It names the work, the machine, when, who placed it and the load readings it compared, so anyone can see later why the work went there. Work goes only to a machine paired with its deployment whose architecture fits; among those, to the one with the most free capacity, with no preference for any machine." .
+    rdfs:comment "One decision to run a piece of work on compute: the session that holds a task's worker seat, or a check, build or test that a session sends elsewhere. It names the work, the compute, when and who placed it, so anyone can see later why the work went there. Work goes only to compute paired with its deployment. Among machines, it goes to one whose architecture fits and that has the most free capacity, with no preference for any machine, and the placement keeps the load readings it compared. Other kinds of compute, from later layers, record their own reasons." .
 
 fi:forWork a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "for work" ;
@@ -347,11 +359,11 @@ fi:forWork a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:domain fi:Placement ;
     rdfs:range e:Scope .
 
-fi:onMachine a owl:ObjectProperty, owl:FunctionalProperty ;
-    rdfs:label "on machine" ;
-    rdfs:comment "The machine the work was placed on." ;
+fi:onCompute a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "on compute" ;
+    rdfs:comment "The compute the work was placed on: a machine, or another kind from a later layer." ;
     rdfs:domain fi:Placement ;
-    rdfs:range fi:Machine .
+    rdfs:range fi:Compute .
 
 fi:placedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
     rdfs:label "placed at" ;
@@ -373,7 +385,7 @@ fi:placesSession a owl:ObjectProperty, owl:FunctionalProperty ;
 
 fi:compared a owl:ObjectProperty ;
     rdfs:label "compared" ;
-    rdfs:comment "A load reading the placement compared: the latest one of each machine that fit, the chosen machine's among them." ;
+    rdfs:comment "A load reading the placement compared: the latest one of each machine that fit, the chosen machine's among them. Only placements on a machine compare readings." ;
     rdfs:domain fi:Placement ;
     rdfs:range fi:LoadReading .
 
@@ -406,4 +418,4 @@ fi:Benchmark rdfs:subClassOf e:Stated .
 # from here, so this layer states its own.
 
 [] a owl:AllDisjointClasses ;
-    owl:members ( fi:Machine fi:HardwareRecord fi:Architecture fi:CoreGroup fi:Gpu fi:CapacityUnit fi:Benchmark fi:CapacityMeasurement fi:CoreScore fi:LoadReading fi:Pairing fi:MachineSettings fi:CapacityShare fi:ArchitectureNeed fi:MachineNeeds fi:Placement ) .
+    owl:members ( fi:Compute fi:HardwareRecord fi:Architecture fi:CoreGroup fi:Gpu fi:CapacityUnit fi:Benchmark fi:CapacityMeasurement fi:CoreScore fi:LoadReading fi:Pairing fi:MachineSettings fi:CapacityShare fi:ArchitectureNeed fi:MachineNeeds fi:Placement ) .

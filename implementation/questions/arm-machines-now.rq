@@ -7,6 +7,6 @@ SELECT DISTINCT ?deployment ?machine
 WHERE {
     ?hw fi:forMachine ?machine ; fi:architecture fi:Arm .
     FILTER NOT EXISTS { ?newer e:replaces ?hw }
-    ?p fi:forMachine ?machine ; fi:withDeployment ?deployment ; fi:approvedAt ?approved .
+    ?p fi:pairs ?machine ; fi:withDeployment ?deployment ; fi:approvedAt ?approved .
     FILTER NOT EXISTS { ?p fi:unpairedAt ?ended }
 }

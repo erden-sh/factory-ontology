@@ -5,6 +5,6 @@ PREFIX e: <https://erden.sh/o/erden/factory#>
 PREFIX fi: <https://erden.sh/o/erden/factory-implementation#>
 SELECT ?pairing ?machine ?deployment ?requested
 WHERE {
-    ?pairing a fi:Pairing ; fi:forMachine ?machine ; fi:withDeployment ?deployment ; fi:requestedAt ?requested .
+    ?pairing a fi:Pairing ; fi:pairs ?machine ; fi:withDeployment ?deployment ; fi:requestedAt ?requested .
     FILTER NOT EXISTS { ?pairing fi:approvedAt ?approved }
 }

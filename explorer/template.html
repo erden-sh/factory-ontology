@@ -557,7 +557,7 @@ function versionsFigure() {
 }
 
 function placementFigure(id) {
-  const chosen = fact(id, 'onMachine'), work = fact(id, 'forWork'), need = fact(work, 'needsArchitecture');
+  const chosen = fact(id, 'onCompute'), work = fact(id, 'forWork'), need = fact(work, 'needsArchitecture');
   const rows = facts(id, 'compared').map((v) => ({ id: v.id, machine: fact(v.id, 'forMachine'), free: Number(fact(v.id, 'freeCapacity')) })).sort((a, b) => b.free - a.free);
   const max = Math.max(...rows.map((r) => r.free));
   const arch = (m) => T[fact(current(pointing(m, 'forMachine').filter((x) => T[x].cls === 'HardwareRecord'))[0], 'architecture')].label;

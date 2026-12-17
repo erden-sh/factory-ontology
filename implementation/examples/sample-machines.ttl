@@ -186,21 +186,21 @@ m:score-mini-low a fi:CoreScore ;
 # --- Pairing and sharing ------------------------------------------------------
 
 m:pairing-desk a fi:Pairing ;
-    fi:forMachine m:desk ;
+    fi:pairs m:desk ;
     fi:withDeployment x:deployment ;
     fi:requestedAt "2026-12-01T00:10:00Z"^^xsd:dateTime ;
     fi:approvedBy x:ana ;
     fi:approvedAt "2026-12-01T00:12:00Z"^^xsd:dateTime .
 
 m:pairing-laptop a fi:Pairing ;
-    fi:forMachine m:laptop ;
+    fi:pairs m:laptop ;
     fi:withDeployment x:deployment ;
     fi:requestedAt "2026-12-01T00:10:00Z"^^xsd:dateTime ;
     fi:approvedBy x:ben ;
     fi:approvedAt "2026-12-01T00:15:00Z"^^xsd:dateTime .
 
 m:pairing-arm-box a fi:Pairing ;
-    fi:forMachine m:arm-box ;
+    fi:pairs m:arm-box ;
     fi:withDeployment x:deployment ;
     fi:requestedAt "2026-12-01T00:10:00Z"^^xsd:dateTime ;
     fi:approvedBy x:ana ;
@@ -208,12 +208,12 @@ m:pairing-arm-box a fi:Pairing ;
 
 # Nobody approved the first request in time; the machine asked again.
 m:pairing-mini-1 a fi:Pairing ;
-    fi:forMachine m:mini ;
+    fi:pairs m:mini ;
     fi:withDeployment x:deployment ;
     fi:requestedAt "2026-12-01T00:10:00Z"^^xsd:dateTime .
 
 m:pairing-mini-2 a fi:Pairing ;
-    fi:forMachine m:mini ;
+    fi:pairs m:mini ;
     fi:withDeployment x:deployment ;
     fi:requestedAt "2026-12-02T09:00:00Z"^^xsd:dateTime ;
     fi:approvedBy x:ana ;
@@ -272,7 +272,7 @@ m:reading-mini-1 a fi:LoadReading ;
 # the most free capacity. No machine is preferred.
 m:placement-1 a fi:Placement ;
     fi:forWork x:task-1 ;
-    fi:onMachine m:arm-box ;
+    fi:onCompute m:arm-box ;
     fi:placedAt "2026-12-10T15:05:00Z"^^xsd:dateTime ;
     fi:placedBy x:web-owner ;
     fi:placesSession x:session-3 ;
@@ -294,7 +294,7 @@ m:reading-mini-2 a fi:LoadReading ;
 # was busy. Only Arm machines were compared.
 m:placement-2 a fi:Placement ;
     fi:forWork x:task-2 ;
-    fi:onMachine m:mini ;
+    fi:onCompute m:mini ;
     fi:placedAt "2026-12-09T10:10:00Z"^^xsd:dateTime ;
     fi:placedBy x:worker-2 ;
     fi:compared m:reading-arm-box-2, m:reading-mini-2 .

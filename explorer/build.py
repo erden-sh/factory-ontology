@@ -211,7 +211,7 @@ def thing_label(thing):
             case "Gpu":
                 return str(get("gpuModel"))
             case "Pairing":
-                return f"{of('forMachine')} with {of('withDeployment')}, {day(get('requestedAt'))}"
+                return f"{of('pairs')} with {of('withDeployment')}, {day(get('requestedAt'))}"
             case "MachineSettings":
                 return f"{of('forMachine')} settings, from {day(get('effectiveFrom'))}"
             case "CapacityShare":
@@ -219,7 +219,7 @@ def thing_label(thing):
             case "MachineNeeds":
                 return f"Machine needs of {of('appliesTo')}"
             case "Placement":
-                return f"{of('forWork')} on {of('onMachine')}"
+                return f"{of('forWork')} on {of('onCompute')}"
     except (AttributeError, KeyError, StopIteration, TypeError):
         pass  # A record missing what its name is made from: fall back to its id.
     return name(thing).removeprefix("sample-").replace("-", " ").capitalize()
