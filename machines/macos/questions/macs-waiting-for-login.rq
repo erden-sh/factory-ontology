@@ -1,0 +1,12 @@
+# @ask     Which Macs run the factory's program only after someone logs in, and do they log in by themselves?
+# @expect  rows == 1
+# @from    The current macOS system record of each Mac whose program is a GUI launch agent.
+PREFIX e: <https://erden.sh/o/erden/factory#>
+PREFIX fi: <https://erden.sh/o/erden/factory-implementation#>
+PREFIX mac: <https://erden.sh/o/erden/factory-macos#>
+SELECT ?machine ?autoLogin
+WHERE {
+    ?s a mac:MacSystemRecord ; fi:forMachine ?machine ; mac:agentDomain mac:GuiDomain .
+    FILTER NOT EXISTS { ?newer e:replaces ?s }
+    OPTIONAL { ?s mac:autoLogin ?autoLogin }
+}

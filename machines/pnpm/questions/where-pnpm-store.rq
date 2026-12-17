@@ -1,0 +1,11 @@
+# @ask     On which machines has a keeper said where the pnpm-store lives, and on which volume?
+# @expect  rows == 1
+# @from    The current data location of this kind of tool data on each machine.
+PREFIX e: <https://erden.sh/o/erden/factory#>
+PREFIX fi: <https://erden.sh/o/erden/factory-implementation#>
+PREFIX pn: <https://erden.sh/o/erden/factory-pnpm#>
+SELECT ?machine ?volume
+WHERE {
+    ?l fi:forMachine ?machine ; fi:ofToolData pn:Store ; fi:onVolume ?volume .
+    FILTER NOT EXISTS { ?newer e:replaces ?l }
+}

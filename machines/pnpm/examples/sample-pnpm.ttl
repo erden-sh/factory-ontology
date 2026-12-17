@@ -1,0 +1,18 @@
+@prefix pn: <https://erden.sh/o/erden/factory-pnpm#> .
+@prefix fi: <https://erden.sh/o/erden/factory-implementation#> .
+@prefix e: <https://erden.sh/o/erden/factory#> .
+@prefix m: <https://erden.sh/o/erden/factory-implementation#sample-> .
+@prefix x: <https://erden.sh/o/erden/factory#sample-> .
+@prefix s: <https://erden.sh/o/erden/factory-pnpm#sample-> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# The sample mini from @erden/factory-implementation: its keeper moved this
+# data to the external drive along with the checkouts.
+
+s:pnpm-store-mini a fi:DataLocation ;
+    fi:forMachine m:mini ;
+    fi:ofToolData pn:Store ;
+    fi:onVolume m:mini-builds ;
+    fi:atPath "/Volumes/Builds/pnpm-store" ;
+    e:effectiveFrom "2026-12-12T11:00:00Z"^^xsd:dateTime ;
+    fi:setBy x:ana .

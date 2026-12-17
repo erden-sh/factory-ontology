@@ -1,0 +1,60 @@
+@prefix mac: <https://erden.sh/o/erden/factory-macos#> .
+@prefix fi: <https://erden.sh/o/erden/factory-implementation#> .
+@prefix e: <https://erden.sh/o/erden/factory#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+
+<https://erden.sh/o/erden/factory-macos> a owl:Ontology ;
+    rdfs:label "Factory on macOS: what decides whether a Mac works unattended" ;
+    dct:title "Factory on macOS: what decides whether a Mac works unattended"@en ;
+    dct:description "The macOS settings behind a Mac's system facts: disk encryption, automatic login, and how the factory's program is started. Pull it in for any deployment with Macs."@en ;
+    rdfs:comment "A layer for one kind of machine, on @erden/factory-implementation. It adds a macOS system record with the settings that decide whether a Mac gets back to factory work after a restart with nobody present. FileVault asks for a password before macOS starts, so a Mac with it on never boots unattended. A program started as a launchd agent in the user's GUI domain runs only after that user logs in; one started as a launch daemon in the system domain runs at boot. Starting after a power loss is the pmset setting autorestartatconnect, not autorestart. Free space on APFS: deleting files that are clones of other files frees less than their size, so storage readings, not file sizes, say what is free." ;
+    dct:created "2026-12-17"^^xsd:date ;
+    dct:modified "2026-12-17"^^xsd:date ;
+    dct:creator "Ingenio Ventures Inc." .
+
+dct:title a owl:AnnotationProperty .
+dct:description a owl:AnnotationProperty .
+dct:created a owl:AnnotationProperty .
+dct:modified a owl:AnnotationProperty .
+dct:creator a owl:AnnotationProperty .
+
+mac:MacSystemRecord a owl:Class ;
+    rdfs:subClassOf fi:SystemRecord ;
+    rdfs:label "macOS system record" ;
+    rdfs:comment "A system record of a Mac, with the macOS settings its facts come from." .
+
+mac:fileVault a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "FileVault" ;
+    rdfs:comment "True when FileVault disk encryption is on. macOS then asks for a password at startup, before anything else runs." ;
+    rdfs:domain mac:MacSystemRecord ;
+    rdfs:range xsd:boolean .
+
+mac:autoLogin a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "automatic login" ;
+    rdfs:comment "True when macOS logs a user in at startup without a password. It cannot be on while FileVault is." ;
+    rdfs:domain mac:MacSystemRecord ;
+    rdfs:range xsd:boolean .
+
+mac:agentDomain a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "agent domain" ;
+    rdfs:comment "How launchd starts the factory's program on this Mac." ;
+    rdfs:domain mac:MacSystemRecord ;
+    rdfs:range mac:LaunchDomain .
+
+mac:LaunchDomain a owl:Class ;
+    rdfs:label "launch domain" ;
+    rdfs:comment "Where launchd runs a program: in a user's GUI session, or in the system domain from boot. A fixed set of two." .
+
+mac:GuiDomain a mac:LaunchDomain ;
+    rdfs:label "user's GUI session" ;
+    rdfs:comment "A launch agent (gui/<uid>): it starts only after that user logs in." .
+
+mac:SystemDomain a mac:LaunchDomain ;
+    rdfs:label "system domain" ;
+    rdfs:comment "A launch daemon: it starts at boot, before anyone logs in." .
+
+[] a owl:AllDisjointClasses ;
+    owl:members ( mac:MacSystemRecord mac:LaunchDomain ) .

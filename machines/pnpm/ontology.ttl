@@ -1,0 +1,29 @@
+@prefix pn: <https://erden.sh/o/erden/factory-pnpm#> .
+@prefix fi: <https://erden.sh/o/erden/factory-implementation#> .
+@prefix e: <https://erden.sh/o/erden/factory#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+
+<https://erden.sh/o/erden/factory-pnpm> a owl:Ontology ;
+    rdfs:label "Factory with pnpm: the package store" ;
+    dct:title "Factory with pnpm: the package store"@en ;
+    dct:description "pnpm's package store, which must be on the same volume as the checkouts that use it."@en ;
+    rdfs:comment "A layer for one tool, on @erden/factory-implementation. pnpm links files from its store into each checkout instead of copying them, which works only on one volume; across volumes it copies, using the space and time it was meant to save. So the store is tool data that must share a volume with the factory's checkouts." ;
+    dct:created "2026-12-17"^^xsd:date ;
+    dct:modified "2026-12-17"^^xsd:date ;
+    dct:creator "Ingenio Ventures Inc." .
+
+dct:title a owl:AnnotationProperty .
+dct:description a owl:AnnotationProperty .
+dct:created a owl:AnnotationProperty .
+dct:modified a owl:AnnotationProperty .
+dct:creator a owl:AnnotationProperty .
+
+pn:Store a fi:ToolData ;
+    rdfs:label "pnpm store" ;
+    rdfs:comment "The content-addressed store pnpm installs packages from, shared by every project on the machine." ;
+    fi:defaultLocation "~/.local/share/pnpm/store on Linux, ~/Library/pnpm/store on macOS" ;
+    fi:howToMove "pnpm config set store-dir <path> --global." ;
+    fi:sameVolumeAs fi:Checkouts .

@@ -1,0 +1,17 @@
+@prefix mac: <https://erden.sh/o/erden/factory-macos#> .
+@prefix m: <https://erden.sh/o/erden/factory-implementation#sample-> .
+
+# The sample mini from @erden/factory-implementation: before the fix FileVault
+# was on, so it stopped at a password after every restart; after, FileVault is
+# off and it logs in by itself. The factory's program is still a GUI launch
+# agent, so it waits for that login.
+
+m:system-mini-1 a mac:MacSystemRecord ;
+    mac:fileVault true ;
+    mac:autoLogin false ;
+    mac:agentDomain mac:GuiDomain .
+
+m:system-mini-2 a mac:MacSystemRecord ;
+    mac:fileVault false ;
+    mac:autoLogin true ;
+    mac:agentDomain mac:GuiDomain .

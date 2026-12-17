@@ -1,0 +1,66 @@
+lockfileVersion: 1
+registryOrigin: "https://registry.erden.sh"
+manifestDependencySha256: "d45adf72a77e5987c4f2252eba958e34079b616bc9012ca32ee2a37ef0bd985a"
+root:
+  canonicalIri: "https://erden.sh/o/erden/factory-pnpm"
+  alias: "@erden/factory-pnpm"
+directDependencies:
+  - identifier: "@erden/dcmi-terms"
+    requested: "^2020.1.20"
+    canonicalIri: "http://purl.org/dc/terms/"
+    version: "2020.1.20"
+    archiveSha256: "e625b99f3ef50246dc9e8505c8e83999cd4a85c3911f1dec838107eab192b0ad"
+  - identifier: "@erden/factory"
+    requested: "^0.2.0"
+    canonicalIri: "https://erden.sh/o/erden/factory"
+    version: "0.2.0"
+    archiveSha256: "39d8339e2ef66431661d50e7ca31da5fe694bd4db316eb35d83e6f5f4bf3584e"
+  - identifier: "@erden/factory-implementation"
+    requested: "^0.2.0"
+    canonicalIri: "https://erden.sh/o/erden/factory-implementation"
+    version: "0.2.0"
+    archiveSha256: "68500c1bbb8fc17c595d9fe0cc3350b131de5a28b1bb5532d7769aebc4bd3fc7"
+aliasMappings:
+  - alias: "@erden/dcmi-terms"
+    canonicalIri: "http://purl.org/dc/terms/"
+  - alias: "@erden/factory"
+    canonicalIri: "https://erden.sh/o/erden/factory"
+  - alias: "@erden/factory-implementation"
+    canonicalIri: "https://erden.sh/o/erden/factory-implementation"
+packages:
+  - canonicalIri: "http://purl.org/dc/terms/"
+    version: "2020.1.20"
+    archiveSha256: "e625b99f3ef50246dc9e8505c8e83999cd4a85c3911f1dec838107eab192b0ad"
+    dependencies: []
+  - canonicalIri: "https://erden.sh/o/erden/factory"
+    version: "0.2.0"
+    archiveSha256: "39d8339e2ef66431661d50e7ca31da5fe694bd4db316eb35d83e6f5f4bf3584e"
+    dependencies:
+      - requested: "^2020.1.20"
+        canonicalIri: "http://purl.org/dc/terms/"
+        version: "2020.1.20"
+        archiveSha256: "e625b99f3ef50246dc9e8505c8e83999cd4a85c3911f1dec838107eab192b0ad"
+  - canonicalIri: "https://erden.sh/o/erden/factory-implementation"
+    version: "0.2.0"
+    archiveSha256: "68500c1bbb8fc17c595d9fe0cc3350b131de5a28b1bb5532d7769aebc4bd3fc7"
+    dependencies:
+      - requested: "^2020.1.20"
+        canonicalIri: "http://purl.org/dc/terms/"
+        version: "2020.1.20"
+        archiveSha256: "e625b99f3ef50246dc9e8505c8e83999cd4a85c3911f1dec838107eab192b0ad"
+      - requested: "^0.2.0"
+        canonicalIri: "https://erden.sh/o/erden/factory"
+        version: "0.2.0"
+        archiveSha256: "39d8339e2ef66431661d50e7ca31da5fe694bd4db316eb35d83e6f5f4bf3584e"
+toolchain:
+  validator:
+    version: "1.0.0"
+    sha256: "6b7bf9de052e8bef68025cc0c6102bb5b4bc04dad929d4278aa1d96ee2584519"
+  reasoner:
+    version: "0.3.0+purrdf.0.12.0.dfb1df7"
+    sha256: "fc444990f8c8c180df359a6beca8811fa3f4f2382f590fcb2f2a56957c19529c"
+counts:
+  directDependencies: 3
+  aliasMappings: 3
+  packages: 3
+  edges: 3

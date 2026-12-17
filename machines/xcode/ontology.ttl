@@ -1,0 +1,40 @@
+@prefix xc: <https://erden.sh/o/erden/factory-xcode#> .
+@prefix fi: <https://erden.sh/o/erden/factory-implementation#> .
+@prefix e: <https://erden.sh/o/erden/factory#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+
+<https://erden.sh/o/erden/factory-xcode> a owl:Ontology ;
+    rdfs:label "Factory with Xcode: where Xcode keeps its bulky data" ;
+    dct:title "Factory with Xcode: where Xcode keeps its bulky data"@en ;
+    dct:description "The kinds of data Xcode keeps on a Mac that can fill its disk, where they are by default, and how to move or clear them."@en ;
+    rdfs:comment "A layer for one tool, on @erden/factory-implementation. Pull it in with @erden/factory-macos for Macs that build Apple apps. It names Xcode's bulky data as tool data; a machine's keepers then decide where each lives with a data location, and the factory's program applies it." ;
+    dct:created "2026-12-17"^^xsd:date ;
+    dct:modified "2026-12-17"^^xsd:date ;
+    dct:creator "Ingenio Ventures Inc." .
+
+dct:title a owl:AnnotationProperty .
+dct:description a owl:AnnotationProperty .
+dct:created a owl:AnnotationProperty .
+dct:modified a owl:AnnotationProperty .
+dct:creator a owl:AnnotationProperty .
+
+xc:DerivedData a fi:ToolData ;
+    rdfs:label "Xcode derived data" ;
+    rdfs:comment "Xcode's build products, indexes and logs, per project. It grows with every project built and is safe to delete; Xcode rebuilds it." ;
+    fi:defaultLocation "~/Library/Developer/Xcode/DerivedData" ;
+    fi:howToMove "Set Xcode's IDECustomDerivedDataLocation default to the new path: defaults write com.apple.dt.Xcode IDECustomDerivedDataLocation <path>." .
+
+xc:Simulators a fi:ToolData ;
+    rdfs:label "simulators" ;
+    rdfs:comment "Simulator devices and their data. Devices for runtimes no longer installed are unavailable and only take space." ;
+    fi:defaultLocation "~/Library/Developer/CoreSimulator" ;
+    fi:howToMove "No setting moves them. Free space by deleting unavailable devices: xcrun simctl delete unavailable." .
+
+xc:DeviceSupport a fi:ToolData ;
+    rdfs:label "device support" ;
+    rdfs:comment "Symbols Xcode copies from each iOS version a connected device ran. Versions no device runs any more are safe to delete." ;
+    fi:defaultLocation "~/Library/Developer/Xcode/iOS DeviceSupport" ;
+    fi:howToMove "No setting moves it. Delete the folders of iOS versions no longer in use." .

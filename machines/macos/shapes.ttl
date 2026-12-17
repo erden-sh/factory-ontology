@@ -1,0 +1,34 @@
+@prefix mac: <https://erden.sh/o/erden/factory-macos#> .
+@prefix fi: <https://erden.sh/o/erden/factory-implementation#> .
+@prefix e: <https://erden.sh/o/erden/factory#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sx: <https://erden.sh/o/erden/shapes#> .
+
+# A Mac's reported facts must agree with its settings.
+
+mac:Prefixes sh:declare
+    [ sh:prefix "mac" ; sh:namespace "https://erden.sh/o/erden/factory-macos#"^^xsd:anyURI ] ,
+    [ sh:prefix "fi" ; sh:namespace "https://erden.sh/o/erden/factory-implementation#"^^xsd:anyURI ] .
+
+mac:MacSystemRecordShape a sh:NodeShape ;
+    sh:targetClass mac:MacSystemRecord ;
+    sx:selftestFixture """t:s a mac:MacSystemRecord ; mac:agentDomain t:elsewhere .""" ;
+    sh:property [ sh:path mac:fileVault ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+        [ sh:path mac:autoLogin ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+        [ sh:path mac:agentDomain ; sh:maxCount 1 ; sh:in ( mac:GuiDomain mac:SystemDomain ) ] .
+
+mac:SettingsMatchFacts a sh:NodeShape ;
+    sh:targetClass mac:MacSystemRecord ;
+    sx:selftestFixture """t:s a mac:MacSystemRecord ; mac:fileVault true ; fi:bootsUnattended true .""" ;
+    sh:sparql [
+        sh:message "This Mac's settings contradict its facts: FileVault on with automatic login or an unattended boot, or a program in the GUI domain that is said not to wait for a login." ;
+        sh:prefixes mac:Prefixes ;
+        sh:select """SELECT DISTINCT $this WHERE {
+            { $this mac:fileVault true ; mac:autoLogin true }
+            UNION
+            { $this mac:fileVault true ; fi:bootsUnattended true }
+            UNION
+            { $this mac:agentDomain mac:GuiDomain ; fi:agentNeedsLogin false }
+        }"""
+    ] .
