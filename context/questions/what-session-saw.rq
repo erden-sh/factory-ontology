@@ -1,0 +1,7 @@
+# @ask     What was session 2 given, and how much of each item did it see?
+# @expect  rows == 3
+# @from    A session's context is the set of its loadings.
+PREFIX cx: <https://erden.sh/o/erden/factory-context#>
+PREFIX x: <https://erden.sh/o/erden/factory#sample->
+SELECT ?item ?detail
+WHERE { ?l cx:intoSession x:session-2 ; cx:ofItem ?item ; cx:detail ?detail . }

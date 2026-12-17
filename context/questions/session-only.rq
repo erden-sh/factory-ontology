@@ -1,0 +1,10 @@
+# @ask     Which notes apply only to the session they were made in?
+# @expect  rows == 3
+# @from    A note with no reach and no widening stays in its session.
+PREFIX cx: <https://erden.sh/o/erden/factory-context#>
+SELECT ?note
+WHERE {
+    ?note a cx:Annotation ; cx:inSession ?s .
+    FILTER NOT EXISTS { ?note cx:reach ?r }
+    FILTER NOT EXISTS { ?w cx:ofAnnotation ?note }
+}

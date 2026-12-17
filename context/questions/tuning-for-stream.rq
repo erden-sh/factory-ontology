@@ -1,0 +1,12 @@
+# @ask     Which tuning notes apply to the web app stream, counting widenings?
+# @expect  rows == 1
+# @from    A note's reach is its latest widening, or the reach it was made with; a task's notes do not reach its stream unless widened.
+PREFIX cx: <https://erden.sh/o/erden/factory-context#>
+PREFIX x: <https://erden.sh/o/erden/factory#sample->
+SELECT DISTINCT ?note
+WHERE {
+    ?note cx:route cx:Tuning .
+    { ?note cx:reach x:web . FILTER NOT EXISTS { ?w cx:ofAnnotation ?note } }
+    UNION
+    { ?w cx:ofAnnotation ?note ; cx:toReach x:web . }
+}

@@ -1,0 +1,9 @@
+# @ask     Which staged notes has nobody acted on yet?
+# @expect  rows == 1
+# @from    Acting on a staged note is a later note that follows it up.
+PREFIX cx: <https://erden.sh/o/erden/factory-context#>
+SELECT ?note
+WHERE {
+    ?note cx:route cx:Staged .
+    FILTER NOT EXISTS { ?later cx:followsUp ?note }
+}

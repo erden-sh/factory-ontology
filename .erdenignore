@@ -4,5 +4,6 @@ webvowl/
 explorer/
 implementation/
 machines/
+context/
 .agents/
 .research/

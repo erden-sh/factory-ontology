@@ -1,0 +1,186 @@
+@prefix cx: <https://erden.sh/o/erden/factory-context#> .
+@prefix e: <https://erden.sh/o/erden/factory#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+
+<https://erden.sh/o/erden/factory-context> a owl:Ontology ;
+    rdfs:label "Factory context: what agents are given and what people say about it" ;
+    dct:title "Factory context: what agents are given and what people say about it"@en ;
+    dct:description "Sits on the factory implementation layer and serves every domain layer: the things work uses and produces, what each session was given to work with, and people's annotations on any of it, each with where it applies and where it was routed."@en ;
+    rdfs:comment "A horizontal base layer on @erden/factory-implementation, shared by every kind of factory (software, go-to-market, coaching, ...): nothing here is about what a factory produces. Like the factory layers, records are only added: an annotation is never edited. Acting on a staged note later is a new annotation that follows it up; widening its reach is a recorded widening." ;
+    dct:created "2026-12-17"^^xsd:date .
+
+dct:title a owl:AnnotationProperty .
+dct:description a owl:AnnotationProperty .
+dct:created a owl:AnnotationProperty .
+
+# --- What work uses and produces ----------------------------------------------
+
+cx:Artifact a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "artifact" ;
+    rdfs:comment "Something work uses or produces and that can be pointed to later: a file, a document, a dataset, a research finding, a message, a recording. What kind of artifact it is belongs to domain layers (a source file for software, a call transcript for sales)." .
+
+cx:location a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "location" ;
+    rdfs:comment "Where the artifact can be found: a URL, a path in a repository, a document id." ;
+    rdfs:domain cx:Artifact ;
+    rdfs:range xsd:string .
+
+cx:used a owl:ObjectProperty ;
+    rdfs:label "used" ;
+    rdfs:comment "An artifact this session read or relied on." ;
+    rdfs:domain e:Session ;
+    rdfs:range cx:Artifact .
+
+cx:produced a owl:ObjectProperty ;
+    rdfs:label "produced" ;
+    rdfs:comment "An artifact this session created or changed." ;
+    rdfs:domain e:Session ;
+    rdfs:range cx:Artifact .
+
+# --- What a session is given ---------------------------------------------------
+
+cx:ContextItem a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "context item" ;
+    rdfs:comment "Something that can be put in front of an agent before or while it works: an instruction, a skill, a tool, or an artifact placed into its context." .
+
+cx:Instruction a owl:Class ;
+    rdfs:subClassOf cx:ContextItem ;
+    rdfs:label "instruction" ;
+    rdfs:comment "A piece of written guidance given to the agent, such as one module of a system prompt or a standing brief." .
+
+cx:Skill a owl:Class ;
+    rdfs:subClassOf cx:ContextItem ;
+    rdfs:label "skill" ;
+    rdfs:comment "A packaged set of instructions and files the agent can load when a task calls for it." .
+
+cx:Tool a owl:Class ;
+    rdfs:subClassOf cx:ContextItem ;
+    rdfs:label "tool" ;
+    rdfs:comment "An action the agent can call, described to it by a definition." .
+
+cx:Loading a owl:Class ;
+    rdfs:label "loading" ;
+    rdfs:comment "The record that one session was given one context item, at a given level of detail. A session's context is the set of its loadings." .
+
+cx:ofItem a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "of item" ;
+    rdfs:comment "The context item that was given." ;
+    rdfs:domain cx:Loading ;
+    rdfs:range cx:ContextItem .
+
+cx:intoSession a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "into session" ;
+    rdfs:comment "The session that was given the item." ;
+    rdfs:domain cx:Loading ;
+    rdfs:range e:Session .
+
+cx:loadedAt a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "loaded at" ;
+    rdfs:domain cx:Loading ;
+    rdfs:range xsd:dateTime .
+
+cx:detail a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "has detail" ;
+    rdfs:comment "How much of the item the agent saw." ;
+    rdfs:domain cx:Loading ;
+    rdfs:range cx:Detail .
+
+cx:Detail a owl:Class ;
+    rdfs:label "detail" ;
+    rdfs:comment "How much of a context item an agent sees: all of it, its name only, or none (it can still be asked for by name)." .
+
+cx:Full a cx:Detail ; rdfs:label "full" .
+cx:NameOnly a cx:Detail ; rdfs:label "name only" .
+cx:OnRequest a cx:Detail ; rdfs:label "on request" .
+
+# --- What people say about it ---------------------------------------------------
+
+cx:Annotation a owl:Class ;
+    rdfs:label "annotation" ;
+    rdfs:comment "A person's note on something the work produced or was given: an agent's reply, an artifact, a context item. Its route says what happens to it, and its reach says how far it applies. Most annotations should stay narrow; making one apply more widely is a decision of its own (cx:Widening)." .
+
+cx:annotates a owl:ObjectProperty ;
+    rdfs:label "annotates" ;
+    rdfs:comment "What the note is about." ;
+    rdfs:domain cx:Annotation ;
+    rdfs:range prov:Entity .
+
+cx:inSession a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "in session" ;
+    rdfs:comment "The session the note was made in, when it was made while reading one." ;
+    rdfs:domain cx:Annotation ;
+    rdfs:range e:Session .
+
+cx:body a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "body" ;
+    rdfs:comment "The note's text." ;
+    rdfs:domain cx:Annotation ;
+    rdfs:range xsd:string .
+
+cx:annotatedBy a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "annotated by" ;
+    rdfs:domain cx:Annotation ;
+    rdfs:range e:Person .
+
+cx:annotatedAt a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "annotated at" ;
+    rdfs:domain cx:Annotation ;
+    rdfs:range xsd:dateTime .
+
+cx:route a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "has route" ;
+    rdfs:comment "What the person chose to do with the note when making it." ;
+    rdfs:domain cx:Annotation ;
+    rdfs:range cx:Route .
+
+cx:Route a owl:Class ;
+    rdfs:label "route" ;
+    rdfs:comment "What happens to an annotation." .
+
+cx:Reply a cx:Route ; rdfs:label "reply" ; rdfs:comment "Sent to the agent in the same conversation." .
+cx:Staged a cx:Route ; rdfs:label "staged" ; rdfs:comment "Kept for the person to review later." .
+cx:ToBacklog a cx:Route ; rdfs:label "to backlog" ; rdfs:comment "Turned into a task (cx:becameTask names it)." .
+cx:Tuning a cx:Route ; rdfs:label "tuning" ; rdfs:comment "Kept as a label for improving how agents are set up (their instructions, skills and tools), not for this conversation." .
+
+cx:becameTask a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "became task" ;
+    rdfs:domain cx:Annotation ;
+    rdfs:range e:Task .
+
+cx:reach a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "has reach" ;
+    rdfs:comment "How far the note applies when it was made: the task, stream or deployment it is about. Without one, it applies only to the session it was made in." ;
+    rdfs:domain cx:Annotation ;
+    rdfs:range e:Scope .
+
+cx:Widening a owl:Class ;
+    rdfs:label "widening" ;
+    rdfs:comment "The decision to make an annotation apply more widely than it did, for example from one task to its whole stream, or from a deployment into a shared layer. Recorded, never implied." .
+
+cx:ofAnnotation a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "of annotation" ;
+    rdfs:domain cx:Widening ;
+    rdfs:range cx:Annotation .
+
+cx:toReach a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "to reach" ;
+    rdfs:domain cx:Widening ;
+    rdfs:range e:Scope .
+
+cx:widenedBy a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "widened by" ;
+    rdfs:comment "The decision this widening carries out." ;
+    rdfs:domain cx:Widening ;
+    rdfs:range e:Decision .
+
+cx:followsUp a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "follows up" ;
+    rdfs:comment "The earlier annotation this one acts on, for example a staged note that was later sent to the backlog. The earlier one is left as it was." ;
+    rdfs:domain cx:Annotation ;
+    rdfs:range cx:Annotation .

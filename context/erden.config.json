@@ -1,0 +1,30 @@
+{
+  "$schema": "https://erden.dev/schemas/manifest/v1.json",
+  "schemaVersion": 1,
+  "canonicalIri": "https://erden.sh/o/erden/factory-context",
+  "alias": "@erden/factory-context",
+  "ownedIriPrefixes": [
+    "https://erden.sh/o/erden/factory-context#"
+  ],
+  "title": "Factory context: what agents are given and what people say about it",
+  "description": "Shared by every kind of factory: the things work uses and produces, what each session was given, and annotations on any of it with their route and reach.",
+  "registry": "https://registry.erden.sh",
+  "sources": {
+    "ontology": [
+      "ontology.ttl",
+      "examples/sample-context.ttl"
+    ],
+    "shapes": [
+      "shapes.ttl"
+    ],
+    "competencyQuestions": [
+      "questions"
+    ]
+  },
+  "dependencies": {
+    "@erden/dcmi-terms": "^2020.1.20",
+    "@erden/factory": "^0.2.0",
+    "@erden/factory-implementation": "^0.2.0",
+    "@erden/prov-o": "^2013.4.30"
+  }
+}

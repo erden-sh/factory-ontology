@@ -1,0 +1,90 @@
+@prefix cx: <https://erden.sh/o/erden/factory-context#> .
+@prefix s: <https://erden.sh/o/erden/factory-context#sample-> .
+@prefix x: <https://erden.sh/o/erden/factory#sample-> .
+@prefix e: <https://erden.sh/o/erden/factory#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Context for the factory's own sample team (x:, shipped in @erden/factory
+# 0.1.0): what two of its sessions were given, what one of them used and made,
+# and what Ana and Ben said about it. Every name is invented.
+#
+# What it shows:
+# - session 2 saw a skill by name only; session 3 saw it in full;
+# - a reply stays in its session; a staged note is later sent to the backlog by
+#   a new note that follows it up; another staged note is still waiting;
+# - a tuning note made for one task is widened to its stream by the lead.
+
+# --- What can be given -------------------------------------------------------
+
+s:brief a cx:Instruction ; rdfs:label "Standing brief" .
+s:charts a cx:Skill ; rdfs:label "Charts skill" .
+s:edit a cx:Tool ; rdfs:label "Edit tool" .
+
+s:spec a cx:Artifact , cx:ContextItem ;
+    rdfs:label "Dark mode spec" ;
+    cx:location "https://example.invalid/docs/dark-mode" .
+
+s:patch a cx:Artifact ;
+    rdfs:label "Dark mode change" ;
+    cx:location "https://example.invalid/changes/42" .
+
+# --- What each session was given ---------------------------------------------
+
+s:load-2-brief a cx:Loading ; cx:intoSession x:session-2 ; cx:ofItem s:brief ;
+    cx:detail cx:Full ; cx:loadedAt "2026-12-10T15:05:00Z"^^xsd:dateTime .
+s:load-2-charts a cx:Loading ; cx:intoSession x:session-2 ; cx:ofItem s:charts ;
+    cx:detail cx:NameOnly ; cx:loadedAt "2026-12-10T15:05:00Z"^^xsd:dateTime .
+s:load-2-edit a cx:Loading ; cx:intoSession x:session-2 ; cx:ofItem s:edit ;
+    cx:detail cx:Full ; cx:loadedAt "2026-12-10T15:05:00Z"^^xsd:dateTime .
+
+s:load-3-brief a cx:Loading ; cx:intoSession x:session-3 ; cx:ofItem s:brief ;
+    cx:detail cx:Full ; cx:loadedAt "2026-12-09T10:05:00Z"^^xsd:dateTime .
+s:load-3-charts a cx:Loading ; cx:intoSession x:session-3 ; cx:ofItem s:charts ;
+    cx:detail cx:Full ; cx:loadedAt "2026-12-09T10:30:00Z"^^xsd:dateTime .
+s:load-3-spec a cx:Loading ; cx:intoSession x:session-3 ; cx:ofItem s:spec ;
+    cx:detail cx:Full ; cx:loadedAt "2026-12-09T10:06:00Z"^^xsd:dateTime .
+
+x:session-3 cx:used s:spec ; cx:produced s:patch .
+
+# --- What people said ---------------------------------------------------------
+
+s:note-1 a cx:Annotation ;
+    cx:annotates s:patch ; cx:inSession x:session-3 ;
+    cx:body "Keep the switch at the top of the screen." ;
+    cx:annotatedBy x:ana ; cx:annotatedAt "2026-12-09T12:00:00Z"^^xsd:dateTime ;
+    cx:route cx:Reply .
+
+s:note-2 a cx:Annotation ;
+    cx:annotates s:charts ; cx:inSession x:session-3 ;
+    cx:body "The charts skill loaded for a task with no charts." ;
+    cx:annotatedBy x:ana ; cx:annotatedAt "2026-12-09T12:05:00Z"^^xsd:dateTime ;
+    cx:route cx:Staged .
+
+s:note-3 a cx:Annotation ;
+    cx:followsUp s:note-2 ; cx:annotates s:charts ; cx:reach x:mobile ;
+    cx:body "Only load the charts skill by name in the mobile app." ;
+    cx:annotatedBy x:ana ; cx:annotatedAt "2026-12-12T09:00:00Z"^^xsd:dateTime ;
+    cx:route cx:ToBacklog ; cx:becameTask x:task-2 .
+
+s:note-4 a cx:Annotation ;
+    cx:annotates s:spec ; cx:inSession x:session-3 ;
+    cx:body "The spec and the change disagree on the default." ;
+    cx:annotatedBy x:ana ; cx:annotatedAt "2026-12-09T12:10:00Z"^^xsd:dateTime ;
+    cx:route cx:Staged .
+
+s:note-5 a cx:Annotation ;
+    cx:annotates s:brief ; cx:inSession x:session-2 ; cx:reach x:task-1 ;
+    cx:body "The brief should say to reproduce a bug before fixing it." ;
+    cx:annotatedBy x:ben ; cx:annotatedAt "2026-12-10T16:00:00Z"^^xsd:dateTime ;
+    cx:route cx:Tuning .
+
+s:decision-widen a e:Decision ;
+    rdfs:label "Reproduce first, for the whole web app" ;
+    e:madeBy x:lead ;
+    e:statement "Ben's note on reproducing bugs applies to every web app task." ;
+    e:decidedAt "2026-12-11T09:00:00Z"^^xsd:dateTime ;
+    e:reason "Two other web app fixes went wrong the same way." .
+
+s:widen-5 a cx:Widening ;
+    cx:ofAnnotation s:note-5 ; cx:toReach x:web ; cx:widenedBy s:decision-widen .

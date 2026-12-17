@@ -1,0 +1,6 @@
+# @ask     Which items did some session see by name only, and which sessions?
+# @expect  rows == 1
+# @from    A name-only loading lists the item without its description.
+PREFIX cx: <https://erden.sh/o/erden/factory-context#>
+SELECT ?item ?session
+WHERE { ?l cx:ofItem ?item ; cx:intoSession ?session ; cx:detail cx:NameOnly . }

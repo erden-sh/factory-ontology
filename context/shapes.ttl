@@ -1,0 +1,62 @@
+@prefix cx: <https://erden.sh/o/erden/factory-context#> .
+@prefix e: <https://erden.sh/o/erden/factory#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sx: <https://erden.sh/o/erden/shapes#> .
+
+# Shapes for the factory context layer. Plain shapes say what each record must
+# have; the SPARQL rule checks what spans two records.
+
+cx:Prefixes sh:declare
+    [ sh:prefix "cx" ; sh:namespace "https://erden.sh/o/erden/factory-context#"^^xsd:anyURI ] ,
+    [ sh:prefix "e" ; sh:namespace "https://erden.sh/o/erden/factory#"^^xsd:anyURI ] .
+
+cx:LoadingShape a sh:NodeShape ;
+    sh:targetClass cx:Loading ;
+    sh:property [ sh:path cx:ofItem ; sh:minCount 1 ; sh:maxCount 1 ; sh:class cx:ContextItem ] ,
+        [ sh:path cx:intoSession ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Session ] ,
+        [ sh:path cx:loadedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ,
+        [ sh:path cx:detail ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( cx:Full cx:NameOnly cx:OnRequest ) ] .
+
+cx:ArtifactShape a sh:NodeShape ;
+    sh:targetClass cx:Artifact ;
+    sx:selftestFixture """t:a a cx:Artifact ; cx:location "one", "two" .""" ;
+    sh:property [ sh:path cx:location ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+# Every annotation has a person, a time, a text, one route and what it is about.
+# No reach means it applies only to its session, so a note without a reach
+# must name its session.
+cx:AnnotationShape a sh:NodeShape ;
+    sh:targetClass cx:Annotation ;
+    sh:property [ sh:path cx:annotates ; sh:minCount 1 ] ,
+        [ sh:path cx:body ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path cx:annotatedBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Person ] ,
+        [ sh:path cx:annotatedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ,
+        [ sh:path cx:route ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( cx:Reply cx:Staged cx:ToBacklog cx:Tuning ) ] ,
+        [ sh:path cx:reach ; sh:maxCount 1 ; sh:class e:Scope ] ,
+        [ sh:path cx:inSession ; sh:maxCount 1 ; sh:class e:Session ] ,
+        [ sh:path cx:becameTask ; sh:maxCount 1 ; sh:class e:Task ] ,
+        [ sh:path cx:followsUp ; sh:maxCount 1 ; sh:class cx:Annotation ] ;
+    sh:or ( [ sh:path cx:reach ; sh:minCount 1 ] [ sh:path cx:inSession ; sh:minCount 1 ] ) .
+
+cx:WideningShape a sh:NodeShape ;
+    sh:targetClass cx:Widening ;
+    sh:property [ sh:path cx:ofAnnotation ; sh:minCount 1 ; sh:maxCount 1 ; sh:class cx:Annotation ] ,
+        [ sh:path cx:toReach ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Scope ] ,
+        [ sh:path cx:widenedBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Decision ] .
+
+# A note sent to the backlog names the task it became; only such notes do.
+cx:BacklogTaskRule a sh:NodeShape ;
+    sh:targetClass cx:Annotation ;
+    sx:selftestFixture """t:a a cx:Annotation ; cx:route cx:ToBacklog .""" ;
+    sh:sparql [
+        sh:message "A note routed to the backlog names the task it became, and only such notes name one." ;
+        sh:prefixes cx:Prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                { $this cx:route cx:ToBacklog . FILTER NOT EXISTS { $this cx:becameTask ?t } }
+                UNION
+                { $this cx:becameTask ?t . FILTER NOT EXISTS { $this cx:route cx:ToBacklog } }
+            }"""
+    ] .
