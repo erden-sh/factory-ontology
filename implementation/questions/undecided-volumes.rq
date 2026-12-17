@@ -1,0 +1,12 @@
+# @ask     Which volumes has nobody decided on yet, so factory work may be missing room it has?
+# @expect  rows == 1
+# @from    A volume a machine's current hardware record lists, with no storage use, has not been decided on. It is not known to be unused.
+PREFIX e: <https://erden.sh/o/erden/factory#>
+PREFIX fi: <https://erden.sh/o/erden/factory-implementation#>
+SELECT ?machine ?volume ?size
+WHERE {
+    ?hw fi:forMachine ?machine ; fi:hasVolume ?volume .
+    FILTER NOT EXISTS { ?newer e:replaces ?hw }
+    OPTIONAL { ?volume fi:sizeGiB ?size }
+    FILTER NOT EXISTS { ?use fi:ofVolume ?volume }
+}

@@ -1,0 +1,13 @@
+# @ask     Which machines would stop doing factory work after a restart until someone comes by?
+# @expect  rows == 1
+# @from    The current system record says the machine does not boot unattended, or that the factory's program waits for a login.
+PREFIX e: <https://erden.sh/o/erden/factory#>
+PREFIX fi: <https://erden.sh/o/erden/factory-implementation#>
+SELECT ?machine ?boots ?login
+WHERE {
+    ?s a fi:SystemRecord ; fi:forMachine ?machine .
+    FILTER NOT EXISTS { ?newer e:replaces ?s }
+    OPTIONAL { ?s fi:bootsUnattended ?boots }
+    OPTIONAL { ?s fi:agentNeedsLogin ?login }
+    FILTER ((BOUND(?boots) && !?boots) || (BOUND(?login) && ?login))
+}

@@ -8,8 +8,8 @@
 <https://erden.sh/o/erden/factory-implementation> a owl:Ontology ;
     rdfs:label "Factory implementation: machines, capacity and placement" ;
     dct:title "Factory implementation: machines, capacity and placement"@en ;
-    dct:description "How a factory's work runs in practice: the machines it uses, what they are made of, their measured capacity, how deployments share them, and where each session is placed. The same for every kind of factory."@en ;
-    rdfs:comment "Sits on the abstract factory (@erden/factory) and is still a base layer: nothing here is about what a factory produces. It is about the capacity a factory has and how it splits work. Environment layers (an operating system, a tool, where a machine runs) build on it. It never redefines a factory term: its dated, replaceable and stated records join the factory's extension points as subclasses. Records are only added, as in the factory layer." ;
+    dct:description "How a factory's work runs in practice: the compute it uses, what its machines are made of and how full their storage is, whether they run unattended, their measured capacity, how deployments share them, and where each session is placed. The same for every kind of factory."@en ;
+    rdfs:comment "Sits on the abstract factory (@erden/factory) and is still a base layer: nothing here is about what a factory produces. It is about the capacity a factory has and how it splits work. Layers for one kind of machine (an operating system, a tool, where a machine runs) build on it: they add machine records, keeper decisions, readings and kinds of tool data as subclasses and members of the named classes here. It never redefines a factory term: its dated, replaceable and stated records join the factory's extension points as subclasses. Records are only added, as in the factory layer." ;
     dct:created "2026-12-13"^^xsd:date ;
     dct:modified "2026-12-17"^^xsd:date ;
     dct:creator "Ingenio Ventures Inc." .
@@ -54,12 +54,13 @@ fi:keptBy a owl:ObjectProperty ;
 
 fi:forMachine a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "for machine" ;
-    rdfs:comment "The machine a hardware record, measurement, load reading or machine settings record is about." ;
-    rdfs:domain [
-        a owl:Class ;
-        owl:unionOf ( fi:HardwareRecord fi:CapacityMeasurement fi:LoadReading fi:MachineSettings )
-    ] ;
+    rdfs:comment "The machine a machine record is about." ;
+    rdfs:domain fi:MachineRecord ;
     rdfs:range fi:Machine .
+
+fi:MachineRecord a owl:Class ;
+    rdfs:label "machine record" ;
+    rdfs:comment "A record about one machine: what it is made of, what it can do, how busy or full it is, or what its keepers decided for it. Layers for one kind of machine add their own records as subclasses." .
 
 # --- What a machine is made of -------------------------------------------------
 
@@ -212,7 +213,7 @@ fi:basedOn a owl:ObjectProperty, owl:FunctionalProperty ;
 fi:readAt a owl:DatatypeProperty, owl:FunctionalProperty ;
     rdfs:label "read at" ;
     rdfs:comment "When the machine took the reading." ;
-    rdfs:domain fi:LoadReading ;
+    rdfs:domain fi:Reading ;
     rdfs:range xsd:dateTime .
 
 fi:freeCapacity a owl:DatatypeProperty, owl:FunctionalProperty ;
@@ -310,7 +311,7 @@ fi:minimumShare a owl:DatatypeProperty, owl:FunctionalProperty ;
 fi:setBy a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "set by" ;
     rdfs:comment "The person who made this setting: someone who keeps the machine." ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( fi:MachineSettings fi:CapacityShare ) ] ;
+    rdfs:domain fi:KeeperDecision ;
     rdfs:range e:Person .
 
 # --- What work needs -----------------------------------------------------------
@@ -389,6 +390,192 @@ fi:compared a owl:ObjectProperty ;
     rdfs:domain fi:Placement ;
     rdfs:range fi:LoadReading .
 
+# --- Records, decisions and readings ---------------------------------------------
+# Named classes that layers for one kind of machine join as subclasses.
+
+fi:KeeperDecision a owl:Class ;
+    rdfs:label "keeper decision" ;
+    rdfs:comment "A dated record of what the people who keep a machine decided for it. Only a keeper sets one (fi:setBy). A change adds a new record that replaces the last." .
+
+fi:Reading a owl:Class ;
+    rdfs:label "reading" ;
+    rdfs:comment "Something a machine measured about itself at one moment and sent, such as how busy it was or how full a volume was. Readings are never replaced; a newer one is simply more recent." .
+
+# --- Storage ------------------------------------------------------------------------
+# A machine says what volumes it has; its keepers say what each is for and how
+# full it may get; the machine sends how much is free. Work is not placed on a
+# machine whose work storage is below its keepers' limit, so nobody has to
+# notice a full disk, or an unused one.
+
+fi:Volume a owl:Class ;
+    rdfs:label "volume" ;
+    rdfs:comment "A place a machine keeps files: an internal or external drive, or a part of one, as the machine reports it. The same volume keeps its identity across hardware records, so a drive moved to another port is not a new one." .
+
+fi:hasVolume a owl:ObjectProperty ;
+    rdfs:label "has volume" ;
+    rdfs:comment "A volume the machine had when this hardware record took effect. A drive added or removed adds a new hardware record." ;
+    rdfs:domain fi:HardwareRecord ;
+    rdfs:range fi:Volume .
+
+fi:volumeId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "volume id" ;
+    rdfs:comment "The id the system gives the volume and keeps for it, such as its file system UUID. Not its name or where it is mounted, which can change." ;
+    rdfs:domain fi:Volume ;
+    rdfs:range xsd:string .
+
+fi:mountPoint a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "mount point" ;
+    rdfs:comment "Where the volume's files are found on the machine, such as / or /Volumes/Builds." ;
+    rdfs:domain fi:Volume ;
+    rdfs:range xsd:string .
+
+fi:sizeGiB a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "size in GiB" ;
+    rdfs:comment "How much the volume holds in all, in GiB." ;
+    rdfs:domain fi:Volume ;
+    rdfs:range xsd:decimal .
+
+fi:fileSystem a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "file system" ;
+    rdfs:comment "The file system as the machine reports it, such as APFS, ext4 or ZFS. Layers for one kind of machine say what follows from it." ;
+    rdfs:domain fi:Volume ;
+    rdfs:range xsd:string .
+
+fi:external a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "external" ;
+    rdfs:comment "True for a drive outside the machine, such as one on USB or Thunderbolt, which can be unplugged." ;
+    rdfs:domain fi:Volume ;
+    rdfs:range xsd:boolean .
+
+fi:StorageReading a owl:Class ;
+    rdfs:label "storage reading" ;
+    rdfs:comment "How much space was free on one volume at one moment, as the machine reported it." .
+
+fi:ofVolume a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "of volume" ;
+    rdfs:comment "The volume a volume record is about." ;
+    rdfs:domain fi:VolumeRecord ;
+    rdfs:range fi:Volume .
+
+fi:VolumeRecord a owl:Class ;
+    rdfs:label "volume record" ;
+    rdfs:comment "A record about one volume of a machine, such as a storage reading or a storage use. Layers for one kind of machine add their own as subclasses." .
+
+fi:freeGiB a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "free GiB" ;
+    rdfs:comment "Space free on the volume, in GiB, as the system reports it." ;
+    rdfs:domain fi:StorageReading ;
+    rdfs:range xsd:decimal .
+
+fi:StorageRole a owl:Class ;
+    rdfs:label "storage role" ;
+    rdfs:comment "What a volume is used for. Not a fixed set: this layer names two, and other layers can add more." .
+
+fi:SystemStorage a fi:StorageRole ;
+    rdfs:label "system storage" ;
+    rdfs:comment "Holds the operating system and the people's own files. Factory work avoids filling it." .
+
+fi:WorkStorage a fi:StorageRole ;
+    rdfs:label "work storage" ;
+    rdfs:comment "Holds what factory work writes: checkouts, builds, caches and tools' bulky data." .
+
+fi:StorageUse a owl:Class ;
+    rdfs:label "storage use" ;
+    rdfs:comment "A keeper's decision about one volume of a machine: what it is used for and how much must stay free. A volume with no storage use has not been decided on; it is not unused." .
+
+fi:forRole a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "for role" ;
+    rdfs:comment "What the volume is used for." ;
+    rdfs:domain fi:StorageUse ;
+    rdfs:range fi:StorageRole .
+
+fi:minimumFreeGiB a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "minimum free GiB" ;
+    rdfs:comment "Below this much free space, no new work is placed on the machine. Placement reads the volume's latest storage reading." ;
+    rdfs:domain fi:StorageUse ;
+    rdfs:range xsd:decimal .
+
+# --- System facts ---------------------------------------------------------------
+
+fi:SystemRecord a owl:Class ;
+    rdfs:label "system record" ;
+    rdfs:comment "A dated record of the operating system a machine runs and whether it can work unattended, as the machine reports it. Layers for one operating system add the settings these facts come from." .
+
+fi:osName a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "operating system" ;
+    rdfs:domain fi:SystemRecord ;
+    rdfs:range xsd:string .
+
+fi:osVersion a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "operating system version" ;
+    rdfs:domain fi:SystemRecord ;
+    rdfs:range xsd:string .
+
+fi:bootsUnattended a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "boots unattended" ;
+    rdfs:comment "True when, after a restart, the machine gets back to running factory work with nobody present: nothing asks for a password first." ;
+    rdfs:domain fi:SystemRecord ;
+    rdfs:range xsd:boolean .
+
+fi:startsAfterPowerLoss a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "starts after power loss" ;
+    rdfs:comment "True when the machine turns itself on when power comes back after an outage." ;
+    rdfs:domain fi:SystemRecord ;
+    rdfs:range xsd:boolean .
+
+fi:agentNeedsLogin a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "agent needs login" ;
+    rdfs:comment "True when the factory's own program on the machine starts only after a person logs in, so the machine does no factory work until then." ;
+    rdfs:domain fi:SystemRecord ;
+    rdfs:range xsd:boolean .
+
+# --- Tools' bulky data ------------------------------------------------------------
+
+fi:ToolData a owl:Class ;
+    rdfs:label "tool data" ;
+    rdfs:comment "A kind of bulky data a tool keeps on disk, such as a build cache or a package store, which can fill a volume unless it is put on work storage. Layers for one tool name its kinds and say how to move them." .
+
+fi:Checkouts a fi:ToolData ;
+    rdfs:label "checkouts" ;
+    rdfs:comment "The factory's own working copies of projects, where sessions, checks and builds run." .
+
+fi:defaultLocation a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "default location" ;
+    rdfs:comment "Where the tool keeps this data unless told otherwise, as a path that may start with ~ for the user's home." ;
+    rdfs:domain fi:ToolData ;
+    rdfs:range xsd:string .
+
+fi:howToMove a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "how to move" ;
+    rdfs:comment "The setting or command that points the tool at another location, in plain words. The factory's program applies it; sessions read the result." ;
+    rdfs:domain fi:ToolData ;
+    rdfs:range xsd:string .
+
+fi:sameVolumeAs a owl:ObjectProperty ;
+    rdfs:label "same volume as" ;
+    rdfs:comment "Other data this data must share a volume with to work well, such as a package store that links files into checkouts instead of copying them." ;
+    rdfs:domain fi:ToolData ;
+    rdfs:range fi:ToolData .
+
+fi:DataLocation a owl:Class ;
+    rdfs:label "data location" ;
+    rdfs:comment "A keeper's decision about where one kind of tool data lives on one machine: on which volume and at what path." .
+
+fi:ofToolData a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "of tool data" ;
+    rdfs:domain fi:DataLocation ;
+    rdfs:range fi:ToolData .
+
+fi:onVolume a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "on volume" ;
+    rdfs:domain fi:DataLocation ;
+    rdfs:range fi:Volume .
+
+fi:atPath a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "at path" ;
+    rdfs:domain fi:DataLocation ;
+    rdfs:range xsd:string .
+
 # --- The factory's extension points -------------------------------------------
 
 fi:HardwareRecord rdfs:subClassOf e:Replaceable .
@@ -413,9 +600,51 @@ fi:MachineNeeds rdfs:subClassOf e:Dated .
 
 fi:Benchmark rdfs:subClassOf e:Stated .
 
+# --- Within this layer -------------------------------------------------------------
+
+fi:HardwareRecord rdfs:subClassOf fi:MachineRecord .
+
+fi:CapacityMeasurement rdfs:subClassOf fi:MachineRecord .
+
+fi:LoadReading rdfs:subClassOf fi:MachineRecord .
+
+fi:MachineSettings rdfs:subClassOf fi:MachineRecord .
+
+fi:StorageReading rdfs:subClassOf fi:MachineRecord .
+
+fi:StorageUse rdfs:subClassOf fi:MachineRecord .
+
+fi:SystemRecord rdfs:subClassOf fi:MachineRecord .
+
+fi:DataLocation rdfs:subClassOf fi:MachineRecord .
+
+fi:MachineSettings rdfs:subClassOf fi:KeeperDecision .
+
+fi:CapacityShare rdfs:subClassOf fi:KeeperDecision .
+
+fi:StorageUse rdfs:subClassOf fi:KeeperDecision .
+
+fi:DataLocation rdfs:subClassOf fi:KeeperDecision .
+
+fi:LoadReading rdfs:subClassOf fi:Reading .
+
+fi:StorageReading rdfs:subClassOf fi:VolumeRecord .
+
+fi:StorageUse rdfs:subClassOf fi:VolumeRecord .
+
+fi:StorageReading rdfs:subClassOf fi:Reading .
+
+fi:KeeperDecision rdfs:subClassOf e:Replaceable .
+
+fi:KeeperDecision rdfs:subClassOf e:Dated .
+
+fi:SystemRecord rdfs:subClassOf e:Replaceable .
+
+fi:SystemRecord rdfs:subClassOf e:Dated .
+
 # --- Disjointness ----------------------------------------------------------------
 # Nothing is two of these at once. The factory's own list cannot be added to
 # from here, so this layer states its own.
 
 [] a owl:AllDisjointClasses ;
-    owl:members ( fi:Compute fi:HardwareRecord fi:Architecture fi:CoreGroup fi:Gpu fi:CapacityUnit fi:Benchmark fi:CapacityMeasurement fi:CoreScore fi:LoadReading fi:Pairing fi:MachineSettings fi:CapacityShare fi:ArchitectureNeed fi:MachineNeeds fi:Placement ) .
+    owl:members ( fi:Compute fi:Volume fi:StorageReading fi:StorageRole fi:StorageUse fi:SystemRecord fi:ToolData fi:DataLocation fi:HardwareRecord fi:Architecture fi:CoreGroup fi:Gpu fi:CapacityUnit fi:Benchmark fi:CapacityMeasurement fi:CoreScore fi:LoadReading fi:Pairing fi:MachineSettings fi:CapacityShare fi:ArchitectureNeed fi:MachineNeeds fi:Placement ) .

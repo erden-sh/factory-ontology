@@ -41,6 +41,8 @@ AREAS = [
      ["Machines", "What a machine is made of", "Capacity: measured, not counted"]),
     ("Sharing and placement", "Who may use a machine, and why work went where it did.",
      ["Pairing and sharing", "What work needs", "Placement"]),
+    ("Storage and system", "Where work keeps its files, and whether a machine runs on its own.",
+     ["Records, decisions and readings", "Storage", "System facts", "Tools' bulky data"]),
 ]
 
 TYPES = {XSD.string: "text", XSD.dateTime: "time", XSD.date: "date", XSD.boolean: "yes or no",

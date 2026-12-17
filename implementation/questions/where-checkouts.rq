@@ -1,0 +1,11 @@
+# @ask     Where does each machine keep the factory's checkouts?
+# @expect  rows == 1
+# @from    The current data location for checkouts on each machine; a machine without one keeps them where the factory's program defaults to.
+PREFIX e: <https://erden.sh/o/erden/factory#>
+PREFIX fi: <https://erden.sh/o/erden/factory-implementation#>
+SELECT ?machine ?volume ?path
+WHERE {
+    ?l a fi:DataLocation ; fi:forMachine ?machine ; fi:ofToolData fi:Checkouts ; fi:onVolume ?volume .
+    OPTIONAL { ?l fi:atPath ?path }
+    FILTER NOT EXISTS { ?newer e:replaces ?l }
+}

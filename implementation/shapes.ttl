@@ -379,7 +379,7 @@ fi:MachineHasHardwareRecord a sh:NodeShape ;
 # needs are dated records: one current record per subject, and a new one
 # replaces an earlier one of the same subject.
 fi:OneCurrentMachineRecord a sh:NodeShape ;
-    sh:targetClass fi:HardwareRecord, fi:CapacityMeasurement, fi:MachineSettings, fi:CapacityShare, fi:MachineNeeds ;
+    sh:targetClass fi:HardwareRecord, fi:CapacityMeasurement, fi:MachineSettings, fi:CapacityShare, fi:MachineNeeds, fi:SystemRecord, fi:StorageUse, fi:DataLocation ;
     sx:selftestFixture """t:m a fi:Machine . t:a a fi:HardwareRecord ; fi:forMachine t:m . t:b a fi:HardwareRecord ; fi:forMachine t:m .""" ;
     sh:sparql [
         sh:message "Another current record of this kind exists for the same machine, pairing, stream or deployment; a new record must replace the last." ;
@@ -409,6 +409,21 @@ fi:OneCurrentMachineRecord a sh:NodeShape ;
                 $this a fi:MachineNeeds ; fi:appliesTo ?x .
                 ?other a fi:MachineNeeds ; fi:appliesTo ?x .
             }
+            UNION
+            {
+                $this a fi:SystemRecord ; fi:forMachine ?x .
+                ?other a fi:SystemRecord ; fi:forMachine ?x .
+            }
+            UNION
+            {
+                $this a fi:StorageUse ; fi:ofVolume ?x .
+                ?other a fi:StorageUse ; fi:ofVolume ?x .
+            }
+            UNION
+            {
+                $this a fi:DataLocation ; fi:forMachine ?x ; fi:ofToolData ?kind .
+                ?other a fi:DataLocation ; fi:forMachine ?x ; fi:ofToolData ?kind .
+            }
             FILTER NOT EXISTS { ?n e:replaces $this }
             FILTER NOT EXISTS { ?m e:replaces ?other }
             FILTER (!sameTerm($this, ?other))
@@ -416,7 +431,7 @@ fi:OneCurrentMachineRecord a sh:NodeShape ;
     ] .
 
 fi:ReplacesAnEarlierMachineRecord a sh:NodeShape ;
-    sh:targetClass fi:HardwareRecord, fi:CapacityMeasurement, fi:MachineSettings, fi:CapacityShare, fi:MachineNeeds ;
+    sh:targetClass fi:HardwareRecord, fi:CapacityMeasurement, fi:MachineSettings, fi:CapacityShare, fi:MachineNeeds, fi:SystemRecord, fi:StorageUse, fi:DataLocation ;
     sx:selftestFixture """t:m a fi:Machine . t:old a fi:HardwareRecord ; fi:forMachine t:m ; e:effectiveFrom "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:new a fi:HardwareRecord ; fi:forMachine t:m ; e:effectiveFrom "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; e:replaces t:old .""" ;
     sh:sparql [
         sh:message "This record replaces one for another machine, pairing, stream or deployment, or one dated at the same time or later." ;
@@ -560,7 +575,7 @@ fi:OneOpenPairingPerDeployment a sh:NodeShape ;
 # reserve, and each paired deployment's weight and minimum share. Members of
 # a deployment paired with the machine can't set these unless they keep it.
 fi:SetByAKeeper a sh:NodeShape ;
-    sh:targetClass fi:MachineSettings, fi:CapacityShare ;
+    sh:targetClass fi:MachineSettings, fi:CapacityShare, fi:StorageUse, fi:DataLocation ;
     sx:selftestFixture """t:m a fi:Machine ; fi:keptBy t:ana . t:ana a e:Person . t:ben a e:Person . t:s a fi:MachineSettings ; fi:forMachine t:m ; fi:setBy t:ben .""" ;
     sh:sparql [
         sh:message "This setting was made by someone who doesn't keep the machine." ;
@@ -745,5 +760,112 @@ fi:PlacedWhereMostCapacityIsFree a sh:NodeShape ;
             ?mine fi:forMachine ?m ; fi:freeCapacity ?free .
             ?theirs fi:forMachine ?x ; fi:freeCapacity ?more .
             FILTER (?x != ?m && ?more > ?free)
+        }"""
+    ] .
+# --- Storage, system facts and tool data ------------------------------------
+
+fi:VolumeShape a sh:NodeShape ;
+    sh:targetClass fi:Volume ;
+    sh:property [ sh:path fi:volumeId ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path fi:mountPoint ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path fi:sizeGiB ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minExclusive 0 ] ,
+        [ sh:path fi:fileSystem ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path fi:external ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
+
+fi:StorageReadingShape a sh:NodeShape ;
+    sh:targetClass fi:StorageReading ;
+    sh:property [ sh:path fi:forMachine ; sh:minCount 1 ; sh:maxCount 1 ; sh:class fi:Machine ] ,
+        [ sh:path fi:ofVolume ; sh:minCount 1 ; sh:maxCount 1 ; sh:class fi:Volume ] ,
+        [ sh:path fi:readAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ,
+        [ sh:path fi:freeGiB ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ] .
+
+fi:StorageUseShape a sh:NodeShape ;
+    sh:targetClass fi:StorageUse ;
+    sh:property [ sh:path fi:forMachine ; sh:minCount 1 ; sh:maxCount 1 ; sh:class fi:Machine ] ,
+        [ sh:path fi:ofVolume ; sh:minCount 1 ; sh:maxCount 1 ; sh:class fi:Volume ] ,
+        [ sh:path fi:forRole ; sh:minCount 1 ; sh:maxCount 1 ; sh:class fi:StorageRole ] ,
+        [ sh:path fi:minimumFreeGiB ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ] ,
+        [ sh:path e:effectiveFrom ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ,
+        [ sh:path fi:setBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Person ] ,
+        [ sh:path e:replaces ; sh:maxCount 1 ; sh:class fi:StorageUse ] .
+
+fi:SystemRecordShape a sh:NodeShape ;
+    sh:targetClass fi:SystemRecord ;
+    sh:property [ sh:path fi:forMachine ; sh:minCount 1 ; sh:maxCount 1 ; sh:class fi:Machine ] ,
+        [ sh:path e:effectiveFrom ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ,
+        [ sh:path fi:osName ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path fi:osVersion ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path fi:bootsUnattended ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+        [ sh:path fi:startsAfterPowerLoss ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+        [ sh:path fi:agentNeedsLogin ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+        [ sh:path e:replaces ; sh:maxCount 1 ; sh:class fi:SystemRecord ] .
+
+fi:ToolDataShape a sh:NodeShape ;
+    sh:targetClass fi:ToolData ;
+    sx:selftestFixture """t:d a fi:ToolData ; fi:defaultLocation "~/a", "~/b" .""" ;
+    sh:property [ sh:path fi:defaultLocation ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path fi:howToMove ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path fi:sameVolumeAs ; sh:class fi:ToolData ] .
+
+fi:DataLocationShape a sh:NodeShape ;
+    sh:targetClass fi:DataLocation ;
+    sh:property [ sh:path fi:forMachine ; sh:minCount 1 ; sh:maxCount 1 ; sh:class fi:Machine ] ,
+        [ sh:path fi:ofToolData ; sh:minCount 1 ; sh:maxCount 1 ; sh:class fi:ToolData ] ,
+        [ sh:path fi:onVolume ; sh:minCount 1 ; sh:maxCount 1 ; sh:class fi:Volume ] ,
+        [ sh:path fi:atPath ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path e:effectiveFrom ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ,
+        [ sh:path fi:setBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Person ] ,
+        [ sh:path e:replaces ; sh:maxCount 1 ; sh:class fi:DataLocation ] .
+
+# A volume a record names must be one the machine has: some hardware record of
+# the machine lists it.
+fi:VolumeOfTheMachine a sh:NodeShape ;
+    sh:targetClass fi:StorageReading, fi:StorageUse, fi:DataLocation ;
+    sx:selftestFixture """t:m a fi:Machine . t:v a fi:Volume ; fi:volumeId "x" . t:r a fi:StorageReading ; fi:forMachine t:m ; fi:ofVolume t:v .""" ;
+    sh:sparql [
+        sh:message "This record names a volume no hardware record of its machine lists." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this fi:forMachine ?m .
+            { $this fi:ofVolume ?v } UNION { $this fi:onVolume ?v }
+            FILTER NOT EXISTS { ?hw fi:forMachine ?m ; fi:hasVolume ?v }
+        }"""
+    ] .
+
+# Data that must share a volume does, wherever both have a current location on
+# the same machine.
+fi:SharedVolumeKept a sh:NodeShape ;
+    sh:targetClass fi:DataLocation ;
+    sx:selftestFixture """t:m a fi:Machine . t:a a fi:ToolData ; fi:sameVolumeAs t:b . t:b a fi:ToolData . t:la a fi:DataLocation ; fi:forMachine t:m ; fi:ofToolData t:a ; fi:onVolume t:v1 . t:lb a fi:DataLocation ; fi:forMachine t:m ; fi:ofToolData t:b ; fi:onVolume t:v2 .""" ;
+    sh:sparql [
+        sh:message "This data must be on the same volume as other data on this machine, and isn't." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this fi:forMachine ?m ; fi:ofToolData ?a ; fi:onVolume ?va .
+            ?a fi:sameVolumeAs ?b .
+            ?other fi:forMachine ?m ; fi:ofToolData ?b ; fi:onVolume ?vb .
+            FILTER NOT EXISTS { ?n e:replaces $this }
+            FILTER NOT EXISTS { ?n2 e:replaces ?other }
+            FILTER (!sameTerm(?va, ?vb))
+        }"""
+    ] .
+
+# No new work goes to a machine whose work storage was below its keepers'
+# limit: the volume's latest reading before the placement, under the storage
+# use in effect then.
+fi:NotPlacedOnFullStorage a sh:NodeShape ;
+    sh:targetClass fi:Placement ;
+    sx:selftestFixture """t:m a fi:Machine . t:u a fi:StorageUse ; fi:forMachine t:m ; fi:ofVolume t:v ; fi:forRole fi:WorkStorage ; fi:minimumFreeGiB 50.0 ; e:effectiveFrom "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:r a fi:StorageReading ; fi:forMachine t:m ; fi:ofVolume t:v ; fi:freeGiB 10.0 ; fi:readAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:p a fi:Placement ; fi:onCompute t:m ; fi:placedAt "2026-12-03T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This work was placed on a machine whose work storage was below the free space its keepers require." ;
+        sh:prefixes fi:Prefixes ;
+        sh:select """SELECT DISTINCT $this WHERE {
+            $this fi:onCompute ?m ; fi:placedAt ?at .
+            ?u fi:forMachine ?m ; fi:ofVolume ?v ; fi:forRole fi:WorkStorage ; fi:minimumFreeGiB ?min ; e:effectiveFrom ?from .
+            FILTER (?from <= ?at)
+            FILTER NOT EXISTS { ?later e:replaces ?u ; e:effectiveFrom ?lf . FILTER (?lf <= ?at) }
+            ?r fi:ofVolume ?v ; fi:readAt ?read ; fi:freeGiB ?free .
+            FILTER (?read <= ?at && ?free < ?min)
+            FILTER NOT EXISTS { ?r2 fi:ofVolume ?v ; fi:readAt ?read2 . FILTER (?read2 > ?read && ?read2 <= ?at) }
         }"""
     ] .

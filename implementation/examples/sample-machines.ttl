@@ -17,7 +17,12 @@
 #   measured again;
 # - one pairing request nobody approved, then a second one that was approved;
 # - the mobile app needs Arm, so its task says so; the web app's task runs on
-#   either and went to the machine with the most free capacity.
+#   either and went to the machine with the most free capacity;
+# - the mini filled its internal disk while a 2 TB external drive sat unused;
+#   its keeper put checkouts on the external drive and set free-space limits,
+#   and fixed it so it boots and starts after an outage on its own; the factory
+#   program still waits for a login;
+# - the Arm box has a USB drive nobody has decided on yet.
 
 # --- Machines and what they are made of ---------------------------------------
 
@@ -74,7 +79,8 @@ m:hw-arm-box a fi:HardwareRecord ;
     fi:architecture fi:Arm ;
     fi:hasCoreGroup m:arm-box-big, m:arm-box-small ;
     fi:memoryGiB 128.0 ;
-    fi:hasGpu m:arm-box-gpu .
+    fi:hasGpu m:arm-box-gpu ;
+    fi:hasVolume m:arm-box-disk, m:arm-box-usb .
 
 m:arm-box-big a fi:CoreGroup ;
     fi:coreKind "Performance" ;
@@ -93,7 +99,8 @@ m:hw-mini a fi:HardwareRecord ;
     e:effectiveFrom "2026-12-01T00:00:00Z"^^xsd:dateTime ;
     fi:architecture fi:Arm ;
     fi:hasCoreGroup m:mini-top, m:mini-mid, m:mini-low ;
-    fi:memoryGiB 16.0 .
+    fi:memoryGiB 16.0 ;
+    fi:hasVolume m:mini-internal, m:mini-builds .
 
 m:mini-top a fi:CoreGroup ;
     fi:coreKind "Super" ;
@@ -298,3 +305,81 @@ m:placement-2 a fi:Placement ;
     fi:placedAt "2026-12-09T10:10:00Z"^^xsd:dateTime ;
     fi:placedBy x:worker-2 ;
     fi:compared m:reading-arm-box-2, m:reading-mini-2 .
+# --- Storage, system facts and tool data --------------------------------------
+
+m:mini-internal a fi:Volume ;
+    fi:volumeId "mini-internal" ;
+    fi:mountPoint "/" ;
+    fi:sizeGiB 228.0 ;
+    fi:fileSystem "APFS" ;
+    fi:external false .
+
+m:mini-builds a fi:Volume ;
+    fi:volumeId "mini-builds" ;
+    fi:mountPoint "/Volumes/Builds" ;
+    fi:sizeGiB 1863.0 ;
+    fi:fileSystem "APFS" ;
+    fi:external true .
+
+m:arm-box-disk a fi:Volume ;
+    fi:volumeId "arm-box-disk" ;
+    fi:mountPoint "/" ;
+    fi:sizeGiB 3726.0 ;
+    fi:fileSystem "ext4" ;
+    fi:external false .
+
+m:arm-box-usb a fi:Volume ;
+    fi:volumeId "arm-box-usb" ;
+    fi:mountPoint "/mnt/usb" ;
+    fi:sizeGiB 931.0 ;
+    fi:fileSystem "ext4" ;
+    fi:external true .
+
+m:storage-mini-1 a fi:StorageReading ;
+    fi:forMachine m:mini ; fi:ofVolume m:mini-internal ;
+    fi:readAt "2026-12-11T09:00:00Z"^^xsd:dateTime ; fi:freeGiB 16.0 .
+
+m:storage-mini-2 a fi:StorageReading ;
+    fi:forMachine m:mini ; fi:ofVolume m:mini-builds ;
+    fi:readAt "2026-12-11T09:00:00Z"^^xsd:dateTime ; fi:freeGiB 1860.0 .
+
+m:storage-mini-3 a fi:StorageReading ;
+    fi:forMachine m:mini ; fi:ofVolume m:mini-internal ;
+    fi:readAt "2026-12-12T12:00:00Z"^^xsd:dateTime ; fi:freeGiB 42.0 .
+
+m:storage-arm-box a fi:StorageReading ;
+    fi:forMachine m:arm-box ; fi:ofVolume m:arm-box-disk ;
+    fi:readAt "2026-12-10T15:00:00Z"^^xsd:dateTime ; fi:freeGiB 2900.0 .
+
+m:use-mini-internal a fi:StorageUse ;
+    fi:forMachine m:mini ; fi:ofVolume m:mini-internal ;
+    fi:forRole fi:SystemStorage ; fi:minimumFreeGiB 20.0 ;
+    e:effectiveFrom "2026-12-12T11:00:00Z"^^xsd:dateTime ; fi:setBy x:ana .
+
+m:use-mini-builds a fi:StorageUse ;
+    fi:forMachine m:mini ; fi:ofVolume m:mini-builds ;
+    fi:forRole fi:WorkStorage ; fi:minimumFreeGiB 50.0 ;
+    e:effectiveFrom "2026-12-12T11:00:00Z"^^xsd:dateTime ; fi:setBy x:ana .
+
+m:use-arm-box-disk a fi:StorageUse ;
+    fi:forMachine m:arm-box ; fi:ofVolume m:arm-box-disk ;
+    fi:forRole fi:WorkStorage ; fi:minimumFreeGiB 100.0 ;
+    e:effectiveFrom "2026-12-01T00:00:00Z"^^xsd:dateTime ; fi:setBy x:ana .
+
+m:checkouts-mini a fi:DataLocation ;
+    fi:forMachine m:mini ; fi:ofToolData fi:Checkouts ;
+    fi:onVolume m:mini-builds ; fi:atPath "/Volumes/Builds/Developer" ;
+    e:effectiveFrom "2026-12-12T11:00:00Z"^^xsd:dateTime ; fi:setBy x:ana .
+
+m:system-mini-1 a fi:SystemRecord ;
+    fi:forMachine m:mini ;
+    e:effectiveFrom "2026-12-01T00:00:00Z"^^xsd:dateTime ;
+    fi:osName "macOS" ; fi:osVersion "27.0.1" ;
+    fi:bootsUnattended false ; fi:startsAfterPowerLoss false ; fi:agentNeedsLogin true .
+
+m:system-mini-2 a fi:SystemRecord ;
+    fi:forMachine m:mini ;
+    e:effectiveFrom "2026-12-12T11:30:00Z"^^xsd:dateTime ;
+    e:replaces m:system-mini-1 ;
+    fi:osName "macOS" ; fi:osVersion "27.0.1" ;
+    fi:bootsUnattended true ; fi:startsAfterPowerLoss true ; fi:agentNeedsLogin true .

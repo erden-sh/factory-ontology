@@ -7,7 +7,7 @@
     "https://erden.sh/o/erden/factory-implementation#"
   ],
   "title": "Factory implementation: machines, capacity and placement",
-  "description": "How a factory's work runs in practice: machines, what they are made of, measured capacity, how deployments share them, and where each session is placed.",
+  "description": "How a factory's work runs in practice: compute and machines, what they are made of, their storage and system facts, measured capacity, how deployments share them, and where each session is placed.",
   "registry": "https://registry.erden.sh",
   "sources": {
     "ontology": [
