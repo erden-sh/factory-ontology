@@ -1,6 +1,6 @@
 lockfileVersion: 1
 registryOrigin: "https://registry.erden.sh"
-manifestDependencySha256: "f62f17eb162ed29a8d70151dd5b90c38790f5ff0a04b8b7d486768cfc153901b"
+manifestDependencySha256: "1c5dceedf4bb7082cb705029fcbee2b3220de9c5d1e224e216b5c29b49ab41d3"
 root:
   canonicalIri: "https://erden.sh/o/erden/factory-context"
   alias: "@erden/factory-context"
@@ -15,11 +15,6 @@ directDependencies:
     canonicalIri: "https://erden.sh/o/erden/factory"
     version: "0.2.0"
     archiveSha256: "39d8339e2ef66431661d50e7ca31da5fe694bd4db316eb35d83e6f5f4bf3584e"
-  - identifier: "@erden/factory-implementation"
-    requested: "^0.2.0"
-    canonicalIri: "https://erden.sh/o/erden/factory-implementation"
-    version: "0.2.0"
-    archiveSha256: "68500c1bbb8fc17c595d9fe0cc3350b131de5a28b1bb5532d7769aebc4bd3fc7"
   - identifier: "@erden/prov-o"
     requested: "^2013.4.30"
     canonicalIri: "http://www.w3.org/ns/prov-o#"
@@ -30,8 +25,6 @@ aliasMappings:
     canonicalIri: "http://purl.org/dc/terms/"
   - alias: "@erden/factory"
     canonicalIri: "https://erden.sh/o/erden/factory"
-  - alias: "@erden/factory-implementation"
-    canonicalIri: "https://erden.sh/o/erden/factory-implementation"
   - alias: "@erden/prov-o"
     canonicalIri: "http://www.w3.org/ns/prov-o#"
 packages:
@@ -51,18 +44,6 @@ packages:
         canonicalIri: "http://purl.org/dc/terms/"
         version: "2020.1.20"
         archiveSha256: "e625b99f3ef50246dc9e8505c8e83999cd4a85c3911f1dec838107eab192b0ad"
-  - canonicalIri: "https://erden.sh/o/erden/factory-implementation"
-    version: "0.2.0"
-    archiveSha256: "68500c1bbb8fc17c595d9fe0cc3350b131de5a28b1bb5532d7769aebc4bd3fc7"
-    dependencies:
-      - requested: "^2020.1.20"
-        canonicalIri: "http://purl.org/dc/terms/"
-        version: "2020.1.20"
-        archiveSha256: "e625b99f3ef50246dc9e8505c8e83999cd4a85c3911f1dec838107eab192b0ad"
-      - requested: "^0.2.0"
-        canonicalIri: "https://erden.sh/o/erden/factory"
-        version: "0.2.0"
-        archiveSha256: "39d8339e2ef66431661d50e7ca31da5fe694bd4db316eb35d83e6f5f4bf3584e"
 toolchain:
   validator:
     version: "1.0.0"
@@ -71,7 +52,7 @@ toolchain:
     version: "0.3.0+purrdf.0.12.0.dfb1df7"
     sha256: "fc444990f8c8c180df359a6beca8811fa3f4f2382f590fcb2f2a56957c19529c"
 counts:
-  directDependencies: 4
-  aliasMappings: 4
-  packages: 4
-  edges: 3
+  directDependencies: 3
+  aliasMappings: 3
+  packages: 3
+  edges: 1

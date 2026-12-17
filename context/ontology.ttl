@@ -9,8 +9,8 @@
 <https://erden.sh/o/erden/factory-context> a owl:Ontology ;
     rdfs:label "Factory context: what agents are given and what people say about it" ;
     dct:title "Factory context: what agents are given and what people say about it"@en ;
-    dct:description "Sits on the factory implementation layer and serves every domain layer: the things work uses and produces, what each session was given to work with, and people's annotations on any of it, each with where it applies and where it was routed."@en ;
-    rdfs:comment "A horizontal base layer on @erden/factory-implementation, shared by every kind of factory (software, go-to-market, coaching, ...): nothing here is about what a factory produces. Like the factory layers, records are only added: an annotation is never edited. Acting on a staged note later is a new annotation that follows it up; widening its reach is a recorded widening." ;
+    dct:description "Sits on the abstract factory layer and serves every domain layer: the things work uses and produces, what each session was given to work with, and people's annotations on any of it, each with where it applies and where it was routed."@en ;
+    rdfs:comment "A horizontal base layer on @erden/factory, beside the implementation layer and needing none of it, shared by every kind of factory (software, go-to-market, coaching, ...): nothing here is about what a factory produces. Like the factory layers, records are only added: an annotation is never edited. Acting on a staged note later is a new annotation that follows it up; widening its reach is a recorded widening." ;
     dct:created "2026-12-17"^^xsd:date .
 
 dct:title a owl:AnnotationProperty .
