@@ -26,5 +26,12 @@
     "@erden/factory": "^0.2.0",
     "@erden/factory-implementation": "^0.2.0",
     "@erden/prov-o": "^2013.4.30"
+  },
+  "lint": {
+    "rules": {
+      "erden/missing-license": "error",
+      "erden/missing-notice": "error",
+      "erden/unused-dependency": "off"
+    }
   }
 }

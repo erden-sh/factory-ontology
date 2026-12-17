@@ -1,6 +1,5 @@
 @prefix pn: <https://erden.sh/o/erden/factory-pnpm#> .
 @prefix fi: <https://erden.sh/o/erden/factory-implementation#> .
-@prefix e: <https://erden.sh/o/erden/factory#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
@@ -13,7 +12,7 @@
     rdfs:comment "A layer for one tool, on @erden/factory-implementation. pnpm links files from its store into each checkout instead of copying them, which works only on one volume; across volumes it copies, using the space and time it was meant to save. So the store is tool data that must share a volume with the factory's checkouts." ;
     dct:created "2026-12-17"^^xsd:date ;
     dct:modified "2026-12-17"^^xsd:date ;
-    dct:creator "Ingenio Ventures Inc." .
+    dct:creator "Ingenio Ventures Inc" .
 
 dct:title a owl:AnnotationProperty .
 dct:description a owl:AnnotationProperty .

@@ -1,6 +1,5 @@
 @prefix mac: <https://erden.sh/o/erden/factory-macos#> .
 @prefix fi: <https://erden.sh/o/erden/factory-implementation#> .
-@prefix e: <https://erden.sh/o/erden/factory#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
@@ -13,7 +12,7 @@
     rdfs:comment "A layer for one kind of machine, on @erden/factory-implementation. It adds a macOS system record with the settings that decide whether a Mac gets back to factory work after a restart with nobody present. FileVault asks for a password before macOS starts, so a Mac with it on never boots unattended. A program started as a launchd agent in the user's GUI domain runs only after that user logs in; one started as a launch daemon in the system domain runs at boot. Starting after a power loss is the pmset setting autorestartatconnect, not autorestart. Free space on APFS: deleting files that are clones of other files frees less than their size, so storage readings, not file sizes, say what is free." ;
     dct:created "2026-12-17"^^xsd:date ;
     dct:modified "2026-12-17"^^xsd:date ;
-    dct:creator "Ingenio Ventures Inc." .
+    dct:creator "Ingenio Ventures Inc" .
 
 dct:title a owl:AnnotationProperty .
 dct:description a owl:AnnotationProperty .

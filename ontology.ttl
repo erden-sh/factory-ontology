@@ -11,7 +11,7 @@
     rdfs:comment "What a factory run by AI agent sessions and the people they work with is made of, kept apart from how it runs and from what it produces. How work is placed on machines is the factory implementation layer (@erden/factory-implementation); what a factory produces, such as software or a go-to-market plan, belongs to domain layers. Its purpose: the factory keeps working when any one session stops, crashes or restarts, including the session that coordinates the others. So responsibility lives in seats, not sessions: a seat's promises, decisions, tasks and history belong to the seat and outlive whoever holds it. Records are only ever added: events (holdings, state changes, promises, decisions) are never changed except to add how they ended, and settings that change over time (how a seat is run, which workflow a stream uses) are dated records, where a change adds a new record that replaces the last. A replacement holder reads where things stand from the records alone. Timestamps are xsd:dateTime; one without a time zone means UTC, and writers should always add one (Z for UTC). This layer is generic: a deployment, or a higher-level ontology for one team, adds its own roles, task states, transitions and rules with the vocabulary defined here, and generic tooling checks them by reading only these terms. Higher layers never redefine a term here; they join its extension points (e:Replaceable, e:Dated, e:Stated) by declaring their own classes subclasses of them." ;
     dct:created "2026-12-11"^^xsd:date ;
     dct:modified "2026-12-17"^^xsd:date ;
-    dct:creator "Ingenio Ventures Inc." .
+    dct:creator "Ingenio Ventures Inc" .
 
 # Dublin Core terms (from @erden/dcmi-terms), used here as annotations.
 dct:title a owl:AnnotationProperty .

@@ -1,6 +1,5 @@
 @prefix xc: <https://erden.sh/o/erden/factory-xcode#> .
 @prefix fi: <https://erden.sh/o/erden/factory-implementation#> .
-@prefix e: <https://erden.sh/o/erden/factory#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
@@ -13,7 +12,7 @@
     rdfs:comment "A layer for one tool, on @erden/factory-implementation. Pull it in with @erden/factory-macos for Macs that build Apple apps. It names Xcode's bulky data as tool data; a machine's keepers then decide where each lives with a data location, and the factory's program applies it." ;
     dct:created "2026-12-17"^^xsd:date ;
     dct:modified "2026-12-17"^^xsd:date ;
-    dct:creator "Ingenio Ventures Inc." .
+    dct:creator "Ingenio Ventures Inc" .
 
 dct:title a owl:AnnotationProperty .
 dct:description a owl:AnnotationProperty .

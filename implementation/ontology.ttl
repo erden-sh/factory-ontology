@@ -12,7 +12,7 @@
     rdfs:comment "Sits on the abstract factory (@erden/factory) and is still a base layer: nothing here is about what a factory produces. It is about the capacity a factory has and how it splits work. Layers for one kind of machine (an operating system, a tool, where a machine runs) build on it: they add machine records, keeper decisions, readings and kinds of tool data as subclasses and members of the named classes here. It never redefines a factory term: its dated, replaceable and stated records join the factory's extension points as subclasses. Records are only added, as in the factory layer." ;
     dct:created "2026-12-13"^^xsd:date ;
     dct:modified "2026-12-17"^^xsd:date ;
-    dct:creator "Ingenio Ventures Inc." .
+    dct:creator "Ingenio Ventures Inc" .
 
 dct:title a owl:AnnotationProperty .
 

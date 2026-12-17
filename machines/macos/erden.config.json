@@ -25,5 +25,11 @@
     "@erden/dcmi-terms": "^2020.1.20",
     "@erden/factory": "^0.2.0",
     "@erden/factory-implementation": "^0.2.0"
+  },
+  "lint": {
+    "rules": {
+      "erden/missing-license": "error",
+      "erden/missing-notice": "error"
+    }
   }
 }
