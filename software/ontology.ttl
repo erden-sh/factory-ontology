@@ -1,0 +1,518 @@
+@prefix sw: <https://erden.sh/o/erden/factory-software#> .
+@prefix e: <https://erden.sh/o/erden/factory#> .
+@prefix fi: <https://erden.sh/o/erden/factory-implementation#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+
+<https://erden.sh/o/erden/factory-software> a owl:Ontology ;
+    rdfs:label "Factory software: code changes, gates, reviews and approvals"@en ;
+    dct:title "Factory software: code changes, gates, reviews and approvals"@en ;
+    dct:description "A domain layer for software factories: roles, a workflow for background tasks and one for code changes, and the records their rules read: the exact head a change is about, gate and CI runs, and approval requests."@en ;
+    rdfs:comment "A domain layer on the abstract factory and its implementation, for any factory whose work is code. Standing sessions look after streams, a broker runs background tasks, and an independent model reviews code changes. A head is put up for review only after the gate passed on it; a change merges only when a reviewer approved its exact head and CI is green on that head; going live needs a person's go. Gate runs are placed on compute like any work. A move the broker makes by itself (parking a task, failing it when an approval timed out) is recorded as made by the seat whose move it is. One uninterrupted run of a session is one session: a run that resumes after a park is a new session taking the same seat. A deployment says which of its streams choose which workflow."@en ;
+    dct:creator "Ingenio Ventures Inc" ;
+    dct:license <https://creativecommons.org/licenses/by/4.0/> ;
+    dct:created "2026-12-11"^^xsd:date ;
+    dct:modified "2026-12-18"^^xsd:date .
+
+dct:title a owl:AnnotationProperty .
+dct:description a owl:AnnotationProperty .
+dct:created a owl:AnnotationProperty .
+dct:modified a owl:AnnotationProperty .
+dct:creator a owl:AnnotationProperty .
+dct:license a owl:AnnotationProperty .
+
+# --- Team roles ----------------------------------------------------------------
+
+sw:expectedHolderMode a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "expected holder mode" ;
+    rdfs:comment "How seats of this role are held in this team: standing or on demand. A seat's current settings must agree." ;
+    rdfs:domain e:Role ;
+    rdfs:range e:HolderMode .
+
+sw:FactoryLead a e:Role ;
+    rdfs:label "factory lead" ;
+    rdfs:comment "The seat that leads the factory. It keeps a standing holder and answers to the person who directs the factory." ;
+    e:specializes e:Lead ;
+    sw:expectedHolderMode e:Standing .
+
+sw:StreamSteward a e:Role ;
+    rdfs:label "stream steward" ;
+    rdfs:comment "The seat that looks after one stream. It keeps a standing holder, a session a person talks to through its inbox; it hands out the stream's tasks and receives their approval requests and results." ;
+    e:specializes e:StreamOwner ;
+    sw:expectedHolderMode e:Standing .
+
+sw:BackgroundWorker a e:Role ;
+    rdfs:label "background worker" ;
+    rdfs:comment "The seat of one background task run by the broker. It gets a holder when the broker starts or resumes the task and is empty otherwise." ;
+    e:specializes e:Worker ;
+    sw:expectedHolderMode e:OnDemand .
+
+sw:ChangeReviewer a e:Role ;
+    rdfs:label "change reviewer" ;
+    rdfs:comment "The seat that reviews one code change. Its holder is a session on another model than the one that wrote the change, started for each review round. It reviews; it never merges or closes the task." ;
+    e:specializes e:Reviewer ;
+    sw:expectedHolderMode e:OnDemand .
+
+# --- Sessions --------------------------------------------------------------------
+
+sw:runsModel a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "runs model" ;
+    rdfs:comment "The model this session runs on, by name. Read by the rule that a change is reviewed on another model than the one that wrote it." ;
+    rdfs:domain e:Session ;
+    rdfs:range xsd:string .
+
+# --- What a state change is about ----------------------------------------------
+
+sw:head a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "head" ;
+    rdfs:comment "The exact commit this state change is about, as its full or short id: the head put up for review, the head a reviewer judged, the head that merged." ;
+    rdfs:domain e:StateChange ;
+    rdfs:range xsd:string .
+
+sw:parkReason a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "park reason" ;
+    rdfs:comment "Why this state change parked the task." ;
+    rdfs:domain e:StateChange ;
+    rdfs:range sw:ParkReason .
+
+sw:ParkReason a owl:Class ;
+    rdfs:label "park reason" ;
+    rdfs:comment "Why a task was parked. A fixed set of two." .
+
+sw:UsageLimit a sw:ParkReason ;
+    rdfs:label "usage limit" ;
+    rdfs:comment "The session reached its usage limit; the task waits until the limit resets." .
+
+sw:BrokerRestart a sw:ParkReason ;
+    rdfs:label "broker restart" ;
+    rdfs:comment "The broker restarted; the task waits until the broker resumes it." .
+
+# --- Approval requests ---------------------------------------------------------
+
+sw:ApprovalRequest a owl:Class ;
+    rdfs:label "approval request" ;
+    rdfs:comment "A dated record that a seat asked someone for permission to do something on a task, and how that ended: granted, denied or timed out. A request is open until it is settled; settling adds when and how, and nothing else about it changes. A background task's requests go to the seat that handed the task out." .
+
+sw:askedBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "asked by" ;
+    rdfs:comment "The seat that asked; never a session." ;
+    rdfs:domain sw:ApprovalRequest ;
+    rdfs:range e:Seat .
+
+sw:askedOf a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "asked of" ;
+    rdfs:comment "The seat, person or group asked to approve." ;
+    rdfs:domain sw:ApprovalRequest ;
+    rdfs:range e:Party .
+
+sw:onTask a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "on task" ;
+    rdfs:comment "The task the request is about." ;
+    rdfs:domain sw:ApprovalRequest ;
+    rdfs:range e:Task .
+
+sw:asksFor a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "asks for" ;
+    rdfs:comment "What the seat wants to be allowed to do, in plain words." ;
+    rdfs:domain sw:ApprovalRequest ;
+    rdfs:range xsd:string .
+
+sw:askedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "asked at" ;
+    rdfs:comment "When the request was made." ;
+    rdfs:domain sw:ApprovalRequest ;
+    rdfs:range xsd:dateTime .
+
+sw:settledAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "settled at" ;
+    rdfs:comment "When the request was granted, denied or timed out. A request without it is open." ;
+    rdfs:domain sw:ApprovalRequest ;
+    rdfs:range xsd:dateTime .
+
+sw:outcome a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "outcome" ;
+    rdfs:comment "How the request was settled." ;
+    rdfs:domain sw:ApprovalRequest ;
+    rdfs:range sw:RequestOutcome .
+
+sw:RequestOutcome a owl:Class ;
+    rdfs:label "request outcome" ;
+    rdfs:comment "How an approval request was settled. A fixed set of three." .
+
+sw:Granted a sw:RequestOutcome ;
+    rdfs:label "granted" ;
+    rdfs:comment "Whoever was asked said yes." .
+
+sw:Denied a sw:RequestOutcome ;
+    rdfs:label "denied" ;
+    rdfs:comment "Whoever was asked said no." .
+
+sw:TimedOut a sw:RequestOutcome ;
+    rdfs:label "timed out" ;
+    rdfs:comment "Nobody answered in time. The task the request is about ends failed." .
+
+# --- Gate runs -------------------------------------------------------------------
+
+sw:CheckRun a owl:Class ;
+    rdfs:label "check run" ;
+    rdfs:comment "One run of checks on one exact head of a task's change, with its verdict. A gate run or a CI run." .
+
+sw:GateRun a owl:Class ;
+    rdfs:subClassOf sw:CheckRun ;
+    rdfs:label "gate run" ;
+    rdfs:comment "One run of a project's full check and tests on one head, on the factory's own compute, with its verdict. A head goes up for review only after a gate run passed on it." .
+
+sw:CiRun a owl:Class ;
+    rdfs:subClassOf sw:CheckRun ;
+    rdfs:label "CI run" ;
+    rdfs:comment "One run of the hosted CI on one head, with its verdict. CI is not a test run: the gate has passed before the head is pushed. A change merges only when CI is green on the approved head." .
+
+sw:checkFor a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "gate for" ;
+    rdfs:comment "The task whose change the checks ran on." ;
+    rdfs:domain sw:CheckRun ;
+    rdfs:range e:Task .
+
+sw:checkedHead a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "gated head" ;
+    rdfs:comment "The exact commit the checks ran on." ;
+    rdfs:domain sw:CheckRun ;
+    rdfs:range xsd:string .
+
+sw:checkVerdict a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "gate verdict" ;
+    rdfs:comment "What the check run found." ;
+    rdfs:domain sw:CheckRun ;
+    rdfs:range sw:CheckVerdict .
+
+sw:checkRanAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "gate ran at" ;
+    rdfs:comment "When the check run finished." ;
+    rdfs:domain sw:CheckRun ;
+    rdfs:range xsd:dateTime .
+
+sw:checkRanBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "gate ran by" ;
+    rdfs:comment "The seat that ran the gate." ;
+    rdfs:domain sw:GateRun ;
+    rdfs:range e:Seat .
+
+sw:gatePlacement a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "gate placement" ;
+    rdfs:comment "The placement that sent this gate run to compute. A gate takes capacity like any other work, so it goes where the implementation layer's placement rules send it, reserve included." ;
+    rdfs:domain sw:GateRun ;
+    rdfs:range fi:Placement .
+
+sw:CheckVerdict a owl:Class ;
+    rdfs:label "gate verdict" ;
+    rdfs:comment "What a check run found. A fixed set of three." .
+
+sw:CheckPass a sw:CheckVerdict ;
+    rdfs:label "pass" ;
+    rdfs:comment "The full check and tests passed on this head." .
+
+sw:CheckFail a sw:CheckVerdict ;
+    rdfs:label "fail" ;
+    rdfs:comment "A check or test failed on this head." .
+
+sw:CheckInconclusive a sw:CheckVerdict ;
+    rdfs:label "inconclusive" ;
+    rdfs:comment "The run says nothing about the code, for example because the machine was overloaded. It is run again later." .
+
+# --- Requirements ----------------------------------------------------------------
+# Each has a shape in shapes.ttl that targets state changes and finds the
+# transition through e:viaTransition, as the base asks.
+
+sw:ParkReasonRequired a e:Requirement ;
+    rdfs:label "park reason required" ;
+    rdfs:comment "The state change must say why the task is parked." .
+
+sw:TimedOutApprovalRequired a e:Requirement ;
+    rdfs:label "timed-out approval required" ;
+    rdfs:comment "The task must have an approval request that timed out at or before the state change." .
+
+sw:GatePassRequired a e:Requirement ;
+    rdfs:label "gate pass required" ;
+    rdfs:comment "The state change must name a head, and a gate run for the task must have passed on that head at or before the change." .
+
+sw:HeadUnderReviewRequired a e:Requirement ;
+    rdfs:label "head under review required" ;
+    rdfs:comment "The state change must name the same head as the change it follows: a reviewer's verdict is about the head that was put up, no other." .
+
+sw:CiGreenRequired a e:Requirement ;
+    rdfs:label "CI green required" ;
+    rdfs:comment "The state change must name a head, and a CI run for the task must have passed on that head at or before the change." .
+
+sw:ApprovedHeadRequired a e:Requirement ;
+    rdfs:label "approved head required" ;
+    rdfs:comment "The state change must name a head, and the change it follows must be one a reviewer seat of this task made about that same head. A new commit after the approval is not approved." .
+
+sw:PersonGoRequired a e:Requirement ;
+    rdfs:label "person's go required" ;
+    rdfs:comment "The change this one follows must have been made by a person who is a member of the task's deployment: the go for going live." .
+
+# --- States ----------------------------------------------------------------------
+
+sw:Queued a e:TaskState ;
+    rdfs:label "queued" ;
+    rdfs:comment "Handed to the broker; no session has started on it." ;
+    e:inCategory e:NotStarted .
+
+sw:Running a e:TaskState ;
+    rdfs:label "running" ;
+    rdfs:comment "A session is working on it." ;
+    e:inCategory e:InProgress .
+
+sw:Parked a e:TaskState ;
+    rdfs:label "parked" ;
+    rdfs:comment "Work stopped for a reason outside the task, a usage limit or a broker restart, and resumes by itself when the reason is gone." ;
+    e:inCategory e:InProgress .
+
+sw:Done a e:TaskState ;
+    rdfs:label "done" ;
+    rdfs:comment "Finished; the result came back to the seat that handed the task out." ;
+    e:inCategory e:Closed .
+
+sw:Failed a e:TaskState ;
+    rdfs:label "failed" ;
+    rdfs:comment "Ended without a result: the work could not be finished, or an approval it needed timed out." ;
+    e:inCategory e:Closed .
+
+sw:Canceled a e:TaskState ;
+    rdfs:label "canceled" ;
+    rdfs:comment "Dropped by the seat that handed it out or by the person it was for." ;
+    e:inCategory e:Closed .
+
+sw:InReview a e:TaskState ;
+    rdfs:label "in review" ;
+    rdfs:comment "A head that passed the gate is up as a pull request and waits for the reviewer's verdict." ;
+    e:inCategory e:InProgress .
+
+sw:Approved a e:TaskState ;
+    rdfs:label "approved" ;
+    rdfs:comment "The reviewer approved the head that is up. Only that head may merge." ;
+    e:inCategory e:InProgress .
+
+sw:Merged a e:TaskState ;
+    rdfs:label "merged" ;
+    rdfs:comment "The approved head is merged. The change is done unless it is to go live on shared machines." ;
+    e:inCategory e:Closed .
+
+sw:AwaitingGo a e:TaskState ;
+    rdfs:label "awaiting go" ;
+    rdfs:comment "The merged change is to go live on shared machines and waits for the person's go." ;
+    e:inCategory e:InProgress .
+
+sw:Cleared a e:TaskState ;
+    rdfs:label "cleared" ;
+    rdfs:comment "The person gave the go; the change may go live." ;
+    e:inCategory e:InProgress .
+
+sw:Live a e:TaskState ;
+    rdfs:label "live" ;
+    rdfs:comment "The change is live on shared machines." ;
+    e:inCategory e:Closed .
+
+# --- Transitions both workflows share ------------------------------------------
+
+sw:Start a e:Transition ;
+    rdfs:label "start" ;
+    rdfs:comment "The broker starts a session in the task's worker seat, which picks the task up." ;
+    e:fromState sw:Queued ;
+    e:toState sw:Running ;
+    e:allowedActor e:AssignedWorker .
+
+sw:Checkpoint a e:Transition ;
+    rdfs:label "checkpoint" ;
+    rdfs:comment "The worker records how far it got, staying in the same state." ;
+    e:fromState sw:Running ;
+    e:toState sw:Running ;
+    e:allowedActor e:AssignedWorker ;
+    e:requires e:NoteRequired .
+
+sw:Park a e:Transition ;
+    rdfs:label "park" ;
+    rdfs:comment "Work stops for a usage limit or a broker restart. The broker records this for the worker seat, at the moment the seat's session stopped." ;
+    e:fromState sw:Running ;
+    e:toState sw:Parked ;
+    e:allowedActor e:AssignedWorker ;
+    e:requires sw:ParkReasonRequired .
+
+sw:Resume a e:Transition ;
+    rdfs:label "resume" ;
+    rdfs:comment "The broker starts a new session in the worker seat, which carries on." ;
+    e:fromState sw:Parked ;
+    e:toState sw:Running ;
+    e:allowedActor e:AssignedWorker .
+
+sw:Fail a e:Transition ;
+    rdfs:label "fail" ;
+    rdfs:comment "The work cannot be finished. The worker says why, or the seat that handed the task out does when the worker's session is gone." ;
+    e:fromState sw:Running ;
+    e:toState sw:Failed ;
+    e:allowedActor e:AssignedWorker, e:HandingOutSeat ;
+    e:requires e:NoteRequired .
+
+sw:FailOnApprovalTimeout a e:Transition ;
+    rdfs:label "fail on approval timeout" ;
+    rdfs:comment "An approval the task needed timed out, so the task ends failed. The broker records this for the worker seat." ;
+    e:fromState sw:Running ;
+    e:toState sw:Failed ;
+    e:allowedActor e:AssignedWorker ;
+    e:requires sw:TimedOutApprovalRequired, e:NoteRequired .
+
+sw:CancelQueued a e:Transition ;
+    rdfs:label "cancel before start" ;
+    rdfs:comment "The task is dropped before any session started on it." ;
+    e:fromState sw:Queued ;
+    e:toState sw:Canceled ;
+    e:allowedActor e:HandingOutSeat, e:OnBehalfPerson ;
+    e:requires e:NoteRequired .
+
+sw:CancelRunning a e:Transition ;
+    rdfs:label "cancel while running" ;
+    rdfs:comment "The task is dropped while a session is working on it; the broker stops that session." ;
+    e:fromState sw:Running ;
+    e:toState sw:Canceled ;
+    e:allowedActor e:HandingOutSeat, e:OnBehalfPerson ;
+    e:requires e:NoteRequired .
+
+sw:CancelParked a e:Transition ;
+    rdfs:label "cancel while parked" ;
+    rdfs:comment "The task is dropped while it is parked." ;
+    e:fromState sw:Parked ;
+    e:toState sw:Canceled ;
+    e:allowedActor e:HandingOutSeat, e:OnBehalfPerson ;
+    e:requires e:NoteRequired .
+
+sw:Retry a e:Transition ;
+    rdfs:label "retry" ;
+    rdfs:comment "A failed task goes back to the queue." ;
+    e:fromState sw:Failed ;
+    e:toState sw:Queued ;
+    e:allowedActor e:HandingOutSeat, e:OnBehalfPerson ;
+    e:requires e:NoteRequired .
+
+# --- Transitions of the broker task workflow only ------------------------------
+
+sw:Finish a e:Transition ;
+    rdfs:label "finish" ;
+    rdfs:comment "The worker hands back the result." ;
+    e:fromState sw:Running ;
+    e:toState sw:Done ;
+    e:allowedActor e:AssignedWorker ;
+    e:requires e:ResultRequired .
+
+sw:Reopen a e:Transition ;
+    rdfs:label "reopen" ;
+    rdfs:comment "The finished work turned out not to be done; the task goes back to the queue." ;
+    e:fromState sw:Done ;
+    e:toState sw:Queued ;
+    e:allowedActor e:HandingOutSeat, e:OnBehalfPerson ;
+    e:requires e:NoteRequired .
+
+# --- Transitions of the code change workflow only ------------------------------
+
+sw:OpenForReview a e:Transition ;
+    rdfs:label "open for review" ;
+    rdfs:comment "The worker pushes a head that passed the gate and puts it up as a pull request, or pushes a new head to one that is open. Every review round starts with this move." ;
+    e:fromState sw:Running ;
+    e:toState sw:InReview ;
+    e:allowedActor e:AssignedWorker ;
+    e:requires e:ReviewRequired, sw:GatePassRequired, e:NoteRequired .
+
+sw:RequestChanges a e:Transition ;
+    rdfs:label "request changes" ;
+    rdfs:comment "The reviewer sends the head back with what must change." ;
+    e:fromState sw:InReview ;
+    e:toState sw:Running ;
+    e:allowedActor e:TaskReviewer ;
+    e:requires sw:HeadUnderReviewRequired, e:NoteRequired .
+
+sw:Approve a e:Transition ;
+    rdfs:label "approve" ;
+    rdfs:comment "The reviewer approves the head that is up." ;
+    e:fromState sw:InReview ;
+    e:toState sw:Approved ;
+    e:allowedActor e:TaskReviewer ;
+    e:requires sw:HeadUnderReviewRequired .
+
+sw:Revise a e:Transition ;
+    rdfs:label "revise after approval" ;
+    rdfs:comment "The worker changes the code after it was approved. The approval no longer covers the head, so the change goes back to work and to review." ;
+    e:fromState sw:Approved ;
+    e:toState sw:Running ;
+    e:allowedActor e:AssignedWorker ;
+    e:requires e:NoteRequired .
+
+sw:Merge a e:Transition ;
+    rdfs:label "merge" ;
+    rdfs:comment "The approved head is merged, by the worker or by the seat that handed the task out; never by the reviewer." ;
+    e:fromState sw:Approved ;
+    e:toState sw:Merged ;
+    e:allowedActor e:AssignedWorker, e:HandingOutSeat ;
+    e:requires sw:ApprovedHeadRequired, sw:CiGreenRequired, e:ResultRequired .
+
+sw:CancelInReview a e:Transition ;
+    rdfs:label "cancel in review" ;
+    rdfs:comment "The change is dropped while it is up for review." ;
+    e:fromState sw:InReview ;
+    e:toState sw:Canceled ;
+    e:allowedActor e:HandingOutSeat, e:OnBehalfPerson ;
+    e:requires e:NoteRequired .
+
+sw:AskGo a e:Transition ;
+    rdfs:label "ask for the go" ;
+    rdfs:comment "The seat that handed the task out wants the merged change live on shared machines and says what goes live where." ;
+    e:fromState sw:Merged ;
+    e:toState sw:AwaitingGo ;
+    e:allowedActor e:HandingOutSeat ;
+    e:requires e:NoteRequired .
+
+sw:GiveGo a e:Transition ;
+    rdfs:label "give the go" ;
+    rdfs:comment "The person the task is for says the change may go live." ;
+    e:fromState sw:AwaitingGo ;
+    e:toState sw:Cleared ;
+    e:allowedActor e:OnBehalfPerson .
+
+sw:RefuseGo a e:Transition ;
+    rdfs:label "refuse the go" ;
+    rdfs:comment "The person says the change may not go live; it stays merged." ;
+    e:fromState sw:AwaitingGo ;
+    e:toState sw:Merged ;
+    e:allowedActor e:OnBehalfPerson ;
+    e:requires e:NoteRequired .
+
+sw:GoLive a e:Transition ;
+    rdfs:label "go live" ;
+    rdfs:comment "The cleared change is put live on shared machines." ;
+    e:fromState sw:Cleared ;
+    e:toState sw:Live ;
+    e:allowedActor e:AssignedWorker, e:HandingOutSeat ;
+    e:requires sw:PersonGoRequired, e:ResultRequired .
+
+# --- Workflows -------------------------------------------------------------------
+
+sw:BrokerTaskWorkflow a e:Workflow ;
+    rdfs:label "broker task workflow" ;
+    rdfs:comment "For work handed to the broker that brings back a result: queued, running, parked, then done, failed or canceled." ;
+    e:hasState sw:Queued, sw:Running, sw:Parked, sw:Done, sw:Failed, sw:Canceled ;
+    e:initialState sw:Queued ;
+    e:hasTransition sw:Start, sw:Checkpoint, sw:Park, sw:Resume, sw:Finish, sw:Fail, sw:FailOnApprovalTimeout, sw:CancelQueued, sw:CancelRunning, sw:CancelParked, sw:Retry, sw:Reopen .
+
+sw:CodeChangeWorkflow a e:Workflow ;
+    rdfs:label "code change workflow" ;
+    rdfs:comment "For work whose result is a change to a repository: the broker task states without done, then review in rounds, merge of the approved head and, when the change is to go live on shared machines, the person's go." ;
+    e:hasState sw:Queued, sw:Running, sw:Parked, sw:InReview, sw:Approved, sw:Merged, sw:AwaitingGo, sw:Cleared, sw:Live, sw:Failed, sw:Canceled ;
+    e:initialState sw:Queued ;
+    e:hasTransition sw:Start, sw:Checkpoint, sw:Park, sw:Resume, sw:Fail, sw:FailOnApprovalTimeout, sw:CancelQueued, sw:CancelRunning, sw:CancelParked, sw:Retry, sw:OpenForReview, sw:RequestChanges, sw:Approve, sw:Revise, sw:Merge, sw:CancelInReview, sw:AskGo, sw:GiveGo, sw:RefuseGo, sw:GoLive .
+
+# --- Disjointness ----------------------------------------------------------------
+# The base's list cannot be added to from here, so it is restated with this
+# layer's classes in it.
+
+[  ] a owl:AllDisjointClasses ;
+    owl:members ( sw:ApprovalRequest sw:RequestOutcome sw:CheckRun sw:CheckVerdict sw:ParkReason e:Deployment e:Principal e:Stream e:Role e:Seat e:SeatSettings e:Session e:Holding e:HoldingEnd e:Task e:Promise e:PromiseOutcome e:Decision e:HolderMode e:StateCategory e:TaskState e:Workflow e:WorkflowChoice e:Transition e:Actor e:Requirement e:StateChange ) .

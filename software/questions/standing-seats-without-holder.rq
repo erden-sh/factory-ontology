@@ -1,0 +1,14 @@
+# @ask     Which standing seats have no holder right now?
+# @expect  rows == 1
+# @from    A standing seat keeps a holder between tasks; if it has none, it needs one.
+PREFIX e: <https://erden.sh/o/erden/factory#>
+SELECT ?seat
+WHERE {
+    ?ss e:forSeat ?seat ; e:holderMode e:Standing .
+    FILTER NOT EXISTS { ?newer e:replaces ?ss }
+    FILTER NOT EXISTS {
+        ?h e:ofSeat ?seat ; e:bySession ?session .
+        FILTER NOT EXISTS { ?h e:endedAt ?ended }
+        FILTER NOT EXISTS { ?session e:stoppedAt ?stopped }
+    }
+}

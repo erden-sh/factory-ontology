@@ -1,0 +1,35 @@
+{
+  "$schema": "https://erden.dev/schemas/manifest/v1.json",
+  "schemaVersion": 1,
+  "canonicalIri": "https://erden.sh/o/erden/factory-software",
+  "alias": "@erden/factory-software",
+  "ownedIriPrefixes": [
+    "https://erden.sh/o/erden/factory-software#"
+  ],
+  "title": "Factory software: code changes, gates, reviews and approvals",
+  "description": "A domain layer for software factories on the abstract factory: roles, a workflow for background tasks and one for code changes, and the records its rules read: the head a change is about, gate runs and approval requests.",
+  "registry": "https://registry.erden.sh",
+  "sources": {
+    "ontology": [
+      "ontology.ttl",
+      "examples/sample-factory.ttl"
+    ],
+    "shapes": [
+      "shapes.ttl"
+    ],
+    "competencyQuestions": [
+      "questions"
+    ]
+  },
+  "dependencies": {
+    "@erden/dcmi-terms": "^2020.1.20",
+    "@erden/factory": "^0.2.0",
+    "@erden/factory-implementation": "^0.2.1"
+  },
+  "lint": {
+    "rules": {
+      "erden/missing-license": "error",
+      "erden/missing-notice": "error"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# @ask     Which heads did a reviewer send back, and why?
+# @expect  rows == 1
+# @from    A review can take several rounds; each time the reviewer sends a head back, the change says what must change.
+PREFIX e: <https://erden.sh/o/erden/factory#>
+PREFIX sw: <https://erden.sh/o/erden/factory-software#>
+SELECT ?task ?head ?why
+WHERE { ?c e:ofTask ?task ; e:viaTransition sw:RequestChanges ; sw:head ?head ; e:note ?why . }

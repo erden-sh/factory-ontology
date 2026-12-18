@@ -1,0 +1,9 @@
+# @ask     Which approval requests went to which seat, and how did each end?
+# @expect  rows == 2
+# @from    A background task's approval requests go to the seat that handed it out; a request is open until it is granted, denied or timed out.
+PREFIX sw: <https://erden.sh/o/erden/factory-software#>
+SELECT ?request ?task ?askedOf ?outcome
+WHERE {
+    ?request a sw:ApprovalRequest ; sw:onTask ?task ; sw:askedOf ?askedOf .
+    OPTIONAL { ?request sw:outcome ?outcome }
+}

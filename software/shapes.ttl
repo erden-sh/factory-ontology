@@ -1,0 +1,311 @@
+@prefix sw: <https://erden.sh/o/erden/factory-software#> .
+@prefix e: <https://erden.sh/o/erden/factory#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sx: <https://erden.sh/o/erden/shapes#> .
+
+# Shapes for the team layer. The base's shapes already check every task
+# against the two workflows; these add what each new record must have, the
+# requirements the workflows name, and the team's own rules.
+
+sw:Prefixes sh:declare [ sh:prefix "e" ; sh:namespace "https://erden.sh/o/erden/factory#"^^xsd:anyURI ], [
+        sh:prefix "sw" ;
+        sh:namespace "https://erden.sh/o/erden/factory-software#"^^xsd:anyURI
+    ] .
+
+# --- What each thing must have ----------------------------------------------
+
+sw:TeamRoleShape a sh:NodeShape ;
+    sh:targetClass e:Role ;
+    sx:selftestFixture """t:r a e:Role ; e:specializes e:Worker ; sw:expectedHolderMode e:Standing, e:OnDemand .""" ;
+    sh:property [ sh:path sw:expectedHolderMode ; sh:maxCount 1 ; sh:in ( e:Standing e:OnDemand ) ] .
+
+sw:SessionModelShape a sh:NodeShape ;
+    sh:targetClass e:Session ;
+    sx:selftestFixture """t:s a e:Session ; sw:runsModel "model-a", "model-b" .""" ;
+    sh:property [ sh:path sw:runsModel ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+sw:StateChangeEvidenceShape a sh:NodeShape ;
+    sh:targetClass e:StateChange ;
+    sx:selftestFixture """t:c a e:StateChange ; sw:head "aaa", "bbb" .""" ;
+    sh:property [ sh:path sw:head ; sh:maxCount 1 ; sh:datatype xsd:string ], [
+        sh:path sw:parkReason ;
+        sh:maxCount 1 ;
+        sh:in ( sw:UsageLimit sw:BrokerRestart )
+    ] .
+
+sw:ApprovalRequestShape a sh:NodeShape ;
+    sh:targetClass sw:ApprovalRequest ;
+    sh:property [ sh:path sw:askedBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Seat ], [
+        sh:path sw:askedOf ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class e:Party
+    ], [ sh:path sw:onTask ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Task ], [
+        sh:path sw:asksFor ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string
+    ], [ sh:path sw:askedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ], [
+        sh:path sw:settledAt ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime
+    ], [ sh:path sw:outcome ; sh:maxCount 1 ; sh:in ( sw:Granted sw:Denied sw:TimedOut ) ] .
+
+sw:CiRunShape a sh:NodeShape ;
+    sh:targetClass sw:CiRun ;
+    sx:selftestFixture """t:r a sw:CiRun .""" ;
+    sh:property [ sh:path sw:checkFor ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Task ],
+        [ sh:path sw:checkedHead ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ],
+        [ sh:path sw:checkVerdict ; sh:minCount 1 ; sh:maxCount 1 ; sh:class sw:CheckVerdict ],
+        [ sh:path sw:checkRanAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] .
+
+sw:GateRunShape a sh:NodeShape ;
+    sh:targetClass sw:GateRun ;
+    sh:property [ sh:path sw:checkFor ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Task ], [
+        sh:path sw:checkedHead ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string
+    ], [ sh:path sw:checkVerdict ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( sw:CheckPass sw:CheckFail sw:CheckInconclusive ) ], [
+        sh:path sw:checkRanAt ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime
+    ], [ sh:path sw:checkRanBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:class e:Seat ] .
+
+# --- Seats: holder modes and reporting lines --------------------------------
+
+sw:HolderModeFitsRole a sh:NodeShape ;
+    sh:targetClass e:Seat ;
+    sx:selftestFixture """t:role a e:Role ; e:specializes e:Worker ; sw:expectedHolderMode e:OnDemand . t:seat a e:Seat ; e:ofRole t:role . t:ss a e:SeatSettings ; e:forSeat t:seat ; e:holderMode e:Standing .""" ;
+    sh:sparql [
+        sh:message "This seat's current settings give it a holder mode other than the one its role expects." ;
+        sh:prefixes sw:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this e:ofRole/e:specializes* ?role .
+            ?role sw:expectedHolderMode ?expected .
+            ?ss e:forSeat $this ; e:holderMode ?mode .
+            FILTER NOT EXISTS { ?newer e:replaces ?ss }
+            FILTER (?mode != ?expected)
+        }"""
+    ] .
+
+sw:ReviewerReportsToHandingOutSeat a sh:NodeShape ;
+    sh:targetClass e:Seat ;
+    sx:selftestFixture """t:k a e:Task ; e:handedOutBy t:a . t:r a e:Seat ; e:ofRole e:Reviewer ; e:scope t:k . t:ss a e:SeatSettings ; e:forSeat t:r ; e:reportsTo t:b .""" ;
+    sh:sparql [
+        sh:message "This reviewer seat does not report to the seat that handed out the task it reviews." ;
+        sh:prefixes sw:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this e:ofRole/e:specializes* e:Reviewer ; e:scope ?task .
+            ?task e:handedOutBy ?from .
+            ?ss e:forSeat $this . FILTER NOT EXISTS { ?newer e:replaces ?ss }
+            FILTER NOT EXISTS { ?ss e:reportsTo ?from }
+        }"""
+    ] .
+
+# --- Approval requests --------------------------------------------------------
+
+sw:SettledRequestSaysHow a sh:NodeShape ;
+    sh:targetClass sw:ApprovalRequest ;
+    sx:selftestFixture """t:a a sw:ApprovalRequest ; sw:askedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ; sw:outcome sw:Granted .""" ;
+    sh:sparql [
+        sh:message "This approval request has a settling time without an outcome, an outcome without a settling time, or was settled before it was asked." ;
+        sh:prefixes sw:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this sw:askedAt ?asked .
+            OPTIONAL { $this sw:settledAt ?settled }
+            OPTIONAL { $this sw:outcome ?how }
+            FILTER (BOUND(?settled) != BOUND(?how) || (BOUND(?settled) && ?settled < ?asked))
+        }"""
+    ] .
+
+# A background task's approval requests go to its parent: the seat that
+# handed the task out.
+sw:RequestGoesToHandingOutSeat a sh:NodeShape ;
+    sh:targetClass sw:ApprovalRequest ;
+    sx:selftestFixture """t:k a e:Task ; e:handedOutBy t:parent ; e:assignedTo t:w . t:a a sw:ApprovalRequest ; sw:onTask t:k ; sw:askedBy t:w ; sw:askedOf t:other .""" ;
+    sh:sparql [
+        sh:message "This approval request from a task's worker seat is not addressed to the seat that handed the task out." ;
+        sh:prefixes sw:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this sw:onTask ?task ; sw:askedBy ?seat .
+            ?task e:assignedTo ?seat .
+            FILTER NOT EXISTS { $this sw:askedOf ?to . ?task e:handedOutBy ?to }
+        }"""
+    ] .
+
+sw:TimedOutRequestEndsFailed a sh:NodeShape ;
+    sh:targetClass sw:ApprovalRequest ;
+    sx:selftestFixture """t:k a e:Task . t:a a sw:ApprovalRequest ; sw:onTask t:k ; sw:outcome sw:TimedOut ; sw:settledAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This approval request timed out, but its task did not end failed for it." ;
+        sh:prefixes sw:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this sw:outcome sw:TimedOut ; sw:onTask ?task ; sw:settledAt ?out .
+            FILTER NOT EXISTS {
+                ?c e:ofTask ?task ; e:viaTransition ?t ; e:changedAt ?failedAt .
+                ?t e:requires sw:TimedOutApprovalRequired .
+                FILTER (?failedAt >= ?out)
+            }
+        }"""
+    ] .
+
+# --- The requirements the workflows name ------------------------------------
+
+sw:ParkReasonWhenRequired a sh:NodeShape ;
+    sh:targetClass e:StateChange ;
+    sx:selftestFixture """t:k a e:Task . t:tr a e:Transition ; e:requires sw:ParkReasonRequired . t:c a e:StateChange ; e:ofTask t:k ; e:viaTransition t:tr .""" ;
+    sh:sparql [
+        sh:message "This transition requires a park reason, and the state change has none." ;
+        sh:prefixes sw:Prefixes ;
+        sh:select """SELECT $this WHERE { $this e:viaTransition ?t ; e:ofTask ?task . ?t e:requires sw:ParkReasonRequired . FILTER NOT EXISTS { $this sw:parkReason ?why } }"""
+    ] .
+
+sw:TimedOutApprovalWhenRequired a sh:NodeShape ;
+    sh:targetClass e:StateChange ;
+    sx:selftestFixture """t:k a e:Task . t:tr a e:Transition ; e:requires sw:TimedOutApprovalRequired . t:c a e:StateChange ; e:ofTask t:k ; e:viaTransition t:tr ; e:changedAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This transition requires an approval request that timed out, and the task has none by the time of the change." ;
+        sh:prefixes sw:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this e:viaTransition ?t ; e:ofTask ?task ; e:changedAt ?at .
+            ?t e:requires sw:TimedOutApprovalRequired .
+            FILTER NOT EXISTS { ?a sw:onTask ?task ; sw:outcome sw:TimedOut ; sw:settledAt ?out . FILTER (?out <= ?at) }
+        }"""
+    ] .
+
+# Only what passed the gate is pushed and put up for review.
+sw:GatePassWhenRequired a sh:NodeShape ;
+    sh:targetClass e:StateChange ;
+    sx:selftestFixture """t:k a e:Task . t:tr a e:Transition ; e:requires sw:GatePassRequired . t:c a e:StateChange ; e:ofTask t:k ; e:viaTransition t:tr ; sw:head "aaa" ; e:changedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:g a sw:GateRun ; sw:checkFor t:k ; sw:checkedHead "aaa" ; sw:checkVerdict sw:CheckFail ; sw:checkRanAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This transition requires a gate pass, and no gate run passed on the head this state change names by the time of the change." ;
+        sh:prefixes sw:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this e:viaTransition ?t ; e:ofTask ?task .
+            ?t e:requires sw:GatePassRequired .
+            FILTER NOT EXISTS {
+                $this sw:head ?head ; e:changedAt ?at .
+                ?g a sw:GateRun ; sw:checkFor ?task ; sw:checkedHead ?head ; sw:checkVerdict sw:CheckPass ; sw:checkRanAt ?ran .
+                FILTER (?ran <= ?at)
+            }
+        }"""
+    ] .
+
+# A gate run is placed for the task whose change it checks.
+sw:GatePlacedForItsTask a sh:NodeShape ;
+    sh:targetClass sw:GateRun ;
+    sx:selftestFixture """t:k a e:Task . t:o a e:Task . t:p a <https://erden.sh/o/erden/factory-implementation#Placement> ; <https://erden.sh/o/erden/factory-implementation#forWork> t:o . t:g a sw:GateRun ; sw:checkFor t:k ; sw:gatePlacement t:p .""" ;
+    sh:sparql [
+        sh:message "This gate run's placement is for other work than the task the gate checks." ;
+        sh:prefixes sw:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this sw:gatePlacement ?p ; sw:checkFor ?task .
+            FILTER NOT EXISTS { ?p <https://erden.sh/o/erden/factory-implementation#forWork> ?task }
+        }"""
+    ] .
+
+sw:CiGreenWhenRequired a sh:NodeShape ;
+    sh:targetClass e:StateChange ;
+    sx:selftestFixture """t:k a e:Task . t:tr a e:Transition ; e:requires sw:CiGreenRequired . t:c a e:StateChange ; e:ofTask t:k ; e:viaTransition t:tr ; sw:head "aaa" ; e:changedAt "2026-12-02T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> . t:g a sw:CiRun ; sw:checkFor t:k ; sw:checkedHead "aaa" ; sw:checkVerdict sw:CheckFail ; sw:checkRanAt "2026-12-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .""" ;
+    sh:sparql [
+        sh:message "This transition requires CI to be green, and no CI run passed on the head this state change names by the time of the change." ;
+        sh:prefixes sw:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this e:viaTransition ?t ; e:ofTask ?task .
+            ?t e:requires sw:CiGreenRequired .
+            FILTER NOT EXISTS {
+                $this sw:head ?head ; e:changedAt ?at .
+                ?g a sw:CiRun ; sw:checkFor ?task ; sw:checkedHead ?head ; sw:checkVerdict sw:CheckPass ; sw:checkRanAt ?ran .
+                FILTER (?ran <= ?at)
+            }
+        }"""
+    ] .
+
+sw:HeadUnderReviewWhenRequired a sh:NodeShape ;
+    sh:targetClass e:StateChange ;
+    sx:selftestFixture """t:k a e:Task . t:tr a e:Transition ; e:requires sw:HeadUnderReviewRequired . t:p a e:StateChange ; e:ofTask t:k ; sw:head "aaa" . t:c a e:StateChange ; e:ofTask t:k ; e:follows t:p ; e:viaTransition t:tr ; sw:head "bbb" .""" ;
+    sh:sparql [
+        sh:message "This verdict does not name the head that was put up for review in the change before it." ;
+        sh:prefixes sw:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this e:viaTransition ?t ; e:ofTask ?task .
+            ?t e:requires sw:HeadUnderReviewRequired .
+            FILTER NOT EXISTS { $this sw:head ?head ; e:follows ?prev . ?prev sw:head ?head }
+        }"""
+    ] .
+
+# A change merges only after the reviewer approved its exact head.
+sw:ApprovedHeadWhenRequired a sh:NodeShape ;
+    sh:targetClass e:StateChange ;
+    sx:selftestFixture """t:k a e:Task . t:rev a e:Seat ; e:ofRole e:Reviewer ; e:scope t:k . t:tr a e:Transition ; e:requires sw:ApprovedHeadRequired . t:p a e:StateChange ; e:ofTask t:k ; e:changedBy t:rev ; sw:head "aaa" . t:c a e:StateChange ; e:ofTask t:k ; e:follows t:p ; e:viaTransition t:tr ; sw:head "bbb" .""" ;
+    sh:sparql [
+        sh:message "This change names a head that the task's reviewer did not approve in the change right before it." ;
+        sh:prefixes sw:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this e:viaTransition ?t ; e:ofTask ?task .
+            ?t e:requires sw:ApprovedHeadRequired .
+            FILTER NOT EXISTS {
+                $this sw:head ?head ; e:follows ?approval .
+                ?approval sw:head ?head ; e:changedBy ?reviewer .
+                ?reviewer e:ofRole/e:specializes* e:Reviewer ; e:scope ?task .
+            }
+        }"""
+    ] .
+
+# Going live needs the person's go.
+sw:PersonGoWhenRequired a sh:NodeShape ;
+    sh:targetClass e:StateChange ;
+    sx:selftestFixture """t:d a e:Deployment ; e:hasMember t:p . t:p a e:Person . t:s a e:Stream ; e:inDeployment t:d . t:k a e:Task ; e:inStream t:s . t:seat a e:Seat . t:tr a e:Transition ; e:requires sw:PersonGoRequired . t:prev a e:StateChange ; e:ofTask t:k ; e:changedBy t:seat . t:c a e:StateChange ; e:ofTask t:k ; e:follows t:prev ; e:viaTransition t:tr .""" ;
+    sh:sparql [
+        sh:message "This transition requires the person's go, and the change before it was not made by a person in the task's deployment." ;
+        sh:prefixes sw:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this e:viaTransition ?t ; e:ofTask ?task .
+            ?t e:requires sw:PersonGoRequired .
+            FILTER NOT EXISTS {
+                $this e:follows ?go .
+                ?go e:changedBy ?person .
+                ?person a e:Person .
+                ?task e:inStream ?stream .
+                ?stream e:inDeployment ?d .
+                ?d e:hasMember ?person .
+            }
+        }"""
+    ] .
+
+# --- Reviewers ------------------------------------------------------------------
+
+# Reviewers review; they never merge a change or close its task.
+sw:ReviewerNeverCloses a sh:NodeShape ;
+    sh:targetClass e:StateChange ;
+    sx:selftestFixture """t:rev a e:Seat ; e:ofRole e:Reviewer . t:st a e:TaskState ; e:inCategory e:Closed . t:c a e:StateChange ; e:changedBy t:rev ; e:toState t:st .""" ;
+    sh:sparql [
+        sh:message "A reviewer seat closed this task. Reviewers review a change; they never merge it or close it." ;
+        sh:prefixes sw:Prefixes ;
+        sh:select """SELECT $this WHERE {
+            $this e:changedBy ?who ; e:toState ?state .
+            ?who e:ofRole/e:specializes* e:Reviewer .
+            ?state e:inCategory e:Closed .
+        }"""
+    ] .
+
+# The reviewer is another session on another model than whoever did the work.
+sw:ReviewerIsIndependent a sh:NodeShape ;
+    sh:targetClass e:Task ;
+    sx:selftestFixture """t:k a e:Task ; e:assignedTo t:w . t:r a e:Seat ; e:ofRole e:Reviewer ; e:scope t:k . t:s1 a e:Session ; sw:runsModel "model-a" . t:s2 a e:Session ; sw:runsModel "model-a" . t:hw a e:Holding ; e:ofSeat t:w ; e:bySession t:s1 . t:hr a e:Holding ; e:ofSeat t:r ; e:bySession t:s2 .""" ;
+    sh:sparql [
+        sh:message "A session that reviewed this task also worked on it, runs the same model as one that did, or does not say which model it runs." ;
+        sh:prefixes sw:Prefixes ;
+        sh:select """SELECT DISTINCT $this WHERE {
+            $this e:assignedTo ?workerSeat .
+            ?reviewSeat e:ofRole/e:specializes* e:Reviewer ; e:scope $this .
+            ?hw e:ofSeat ?workerSeat ; e:bySession ?worker .
+            ?hr e:ofSeat ?reviewSeat ; e:bySession ?reviewer .
+            OPTIONAL { ?worker sw:runsModel ?workerModel }
+            OPTIONAL { ?reviewer sw:runsModel ?reviewerModel }
+            FILTER (sameTerm(?worker, ?reviewer) || !BOUND(?workerModel) || !BOUND(?reviewerModel) || ?workerModel = ?reviewerModel)
+        }"""
+    ] .

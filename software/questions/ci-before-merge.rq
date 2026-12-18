@@ -1,0 +1,11 @@
+# @ask     Which merges had CI green on the exact head they merged?
+# @expect  rows == 1
+# @from    A change merges only when CI passed on the approved head, at or before the merge.
+PREFIX e: <https://erden.sh/o/erden/factory#>
+PREFIX sw: <https://erden.sh/o/erden/factory-software#>
+SELECT ?task ?head ?ci
+WHERE {
+    ?c e:ofTask ?task ; e:viaTransition sw:Merge ; sw:head ?head ; e:changedAt ?at .
+    ?ci a sw:CiRun ; sw:checkFor ?task ; sw:checkedHead ?head ; sw:checkVerdict sw:CheckPass ; sw:checkRanAt ?ran .
+    FILTER (?ran <= ?at)
+}

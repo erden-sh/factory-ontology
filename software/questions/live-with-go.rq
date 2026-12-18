@@ -1,0 +1,11 @@
+# @ask     Which changes went live, and who gave the go, when?
+# @expect  rows == 1
+# @from    Going live on shared machines needs the person's go; the go is the change right before going live, made by the person.
+PREFIX e: <https://erden.sh/o/erden/factory#>
+PREFIX sw: <https://erden.sh/o/erden/factory-software#>
+SELECT ?task ?person ?goAt
+WHERE {
+    ?live e:ofTask ?task ; e:toState sw:Live ; e:follows ?go .
+    ?go e:changedBy ?person ; e:changedAt ?goAt .
+    ?person a e:Person .
+}

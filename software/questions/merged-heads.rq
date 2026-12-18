@@ -1,0 +1,11 @@
+# @ask     Which changes merged, at which head, and which reviewer seat approved that head?
+# @expect  rows == 1
+# @from    A change merges only after the reviewer approved its exact head.
+PREFIX e: <https://erden.sh/o/erden/factory#>
+PREFIX sw: <https://erden.sh/o/erden/factory-software#>
+SELECT ?task ?head ?reviewer
+WHERE {
+    ?m e:ofTask ?task ; e:toState sw:Merged ; sw:head ?head ; e:follows ?approval .
+    ?approval sw:head ?head ; e:changedBy ?reviewer .
+    ?reviewer e:ofRole/e:specializes* e:Reviewer .
+}

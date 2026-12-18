@@ -1,0 +1,7 @@
+# @ask     Which team roles are there, which role does each specialize, and how are its seats held?
+# @expect  rows == 4
+# @from    A team's own role names the role it is a kind of; this team also says whether a role's seats are standing or on demand.
+PREFIX e: <https://erden.sh/o/erden/factory#>
+PREFIX sw: <https://erden.sh/o/erden/factory-software#>
+SELECT ?role ?base ?mode
+WHERE { ?role e:specializes ?base ; sw:expectedHolderMode ?mode . }

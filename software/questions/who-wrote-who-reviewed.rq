@@ -1,0 +1,14 @@
+# @ask     For each reviewed task, which model did the work and which model reviewed it?
+# @expect  rows == 1
+# @from    A change is reviewed by a session on another model than the one that wrote it.
+PREFIX e: <https://erden.sh/o/erden/factory#>
+PREFIX sw: <https://erden.sh/o/erden/factory-software#>
+SELECT DISTINCT ?task ?wrote ?reviewed
+WHERE {
+    ?task e:assignedTo ?workerSeat .
+    ?hw e:ofSeat ?workerSeat ; e:bySession ?worker .
+    ?worker sw:runsModel ?wrote .
+    ?reviewSeat e:ofRole/e:specializes* e:Reviewer ; e:scope ?task .
+    ?hr e:ofSeat ?reviewSeat ; e:bySession ?reviewer .
+    ?reviewer sw:runsModel ?reviewed .
+}

@@ -1,0 +1,10 @@
+# @ask     Which tasks were parked, why, and when did work resume?
+# @expect  rows == 1
+# @from    Parked is a state in the in-progress category; the change into it says why, and the change that follows it is the resume.
+PREFIX e: <https://erden.sh/o/erden/factory#>
+PREFIX sw: <https://erden.sh/o/erden/factory-software#>
+SELECT ?task ?why ?parkedAt ?resumedAt
+WHERE {
+    ?c e:ofTask ?task ; e:toState sw:Parked ; sw:parkReason ?why ; e:changedAt ?parkedAt .
+    OPTIONAL { ?next e:follows ?c ; e:changedAt ?resumedAt }
+}

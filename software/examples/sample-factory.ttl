@@ -1,0 +1,605 @@
+@prefix e: <https://erden.sh/o/erden/factory#> .
+@prefix fi: <https://erden.sh/o/erden/factory-implementation#> .
+@prefix m: <https://erden.sh/o/erden/factory-implementation#sample-> .
+@prefix sw: <https://erden.sh/o/erden/factory-software#> .
+@prefix s: <https://erden.sh/o/erden/factory-software#sample-> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# A made-up factory shaped like ours: one person, five streams, a lead seat
+# and five stream seats with standing holders, and three background tasks.
+# Every name, commit id and number is invented.
+#
+# What it shows:
+# - a broker task that was parked for a usage limit and resumed in a new session;
+# - a broker task that ended failed because its approval request timed out;
+# - a code change that took two review rounds, merged at the approved head,
+#   and went live after the person's go;
+# - what the base cannot record: the leading session also runs the factory
+#   stream, so that stream's seat is shown without a holder.
+
+# --- The person, deployment and streams ---------------------------------------
+
+s:deployment a e:Deployment ;
+    rdfs:label "Sample factory" ;
+    e:hasMember s:person .
+
+s:person a e:Person ;
+    rdfs:label "The person who directs the factory" .
+
+s:stream-product a e:Stream ;
+    rdfs:label "Product: web and mobile apps" ;
+    e:inDeployment s:deployment .
+
+s:stream-services a e:Stream ;
+    rdfs:label "Cloud services" ;
+    e:inDeployment s:deployment .
+
+s:stream-translations a e:Stream ;
+    rdfs:label "Translations" ;
+    e:inDeployment s:deployment .
+
+s:stream-factory a e:Stream ;
+    rdfs:label "The factory itself: broker and phone app" ;
+    e:inDeployment s:deployment .
+
+s:stream-ontology a e:Stream ;
+    rdfs:label "Ontology toolchain and registry" ;
+    e:inDeployment s:deployment .
+
+# --- Workflow choices -----------------------------------------------------------
+# One choice per stream is all the base allows. The product stream ships code,
+# so it takes the code change workflow; everything else falls back to the
+# deployment's choice.
+
+s:choice-deployment a e:WorkflowChoice ;
+    e:chosenFor s:deployment ;
+    e:chosenWorkflow sw:BrokerTaskWorkflow ;
+    e:effectiveFrom "2026-11-01T00:00:00Z"^^xsd:dateTime .
+
+s:choice-product a e:WorkflowChoice ;
+    e:chosenFor s:stream-product ;
+    e:chosenWorkflow sw:CodeChangeWorkflow ;
+    e:effectiveFrom "2026-11-01T00:00:00Z"^^xsd:dateTime .
+
+# --- Seats ------------------------------------------------------------------------
+
+s:seat-lead a e:Seat ;
+    rdfs:label "Factory lead" ;
+    e:ofRole sw:FactoryLead ;
+    e:inDeployment s:deployment ;
+    e:scope s:deployment .
+
+s:seat-product a e:Seat ;
+    rdfs:label "Product stream" ;
+    e:ofRole sw:StreamSteward ;
+    e:inDeployment s:deployment ;
+    e:scope s:stream-product .
+
+s:seat-services a e:Seat ;
+    rdfs:label "Cloud services stream" ;
+    e:ofRole sw:StreamSteward ;
+    e:inDeployment s:deployment ;
+    e:scope s:stream-services .
+
+s:seat-translations a e:Seat ;
+    rdfs:label "Translations stream" ;
+    e:ofRole sw:StreamSteward ;
+    e:inDeployment s:deployment ;
+    e:scope s:stream-translations .
+
+s:seat-factory a e:Seat ;
+    rdfs:label "Factory stream" ;
+    e:ofRole sw:StreamSteward ;
+    e:inDeployment s:deployment ;
+    e:scope s:stream-factory .
+
+s:seat-ontology a e:Seat ;
+    rdfs:label "Ontology stream" ;
+    e:ofRole sw:StreamSteward ;
+    e:inDeployment s:deployment ;
+    e:scope s:stream-ontology .
+
+s:seat-work-a a e:Seat ;
+    rdfs:label "Worker on task A" ;
+    e:ofRole sw:BackgroundWorker ;
+    e:inDeployment s:deployment ;
+    e:scope s:task-a .
+
+s:seat-work-b a e:Seat ;
+    rdfs:label "Worker on task B" ;
+    e:ofRole sw:BackgroundWorker ;
+    e:inDeployment s:deployment ;
+    e:scope s:task-b .
+
+s:seat-work-c a e:Seat ;
+    rdfs:label "Worker on task C" ;
+    e:ofRole sw:BackgroundWorker ;
+    e:inDeployment s:deployment ;
+    e:scope s:task-c .
+
+s:seat-review-c a e:Seat ;
+    rdfs:label "Review of task C" ;
+    e:ofRole sw:ChangeReviewer ;
+    e:inDeployment s:deployment ;
+    e:scope s:task-c .
+
+# --- Seat settings: holder modes and reporting lines --------------------------
+
+s:settings-lead a e:SeatSettings ;
+    e:forSeat s:seat-lead ;
+    e:effectiveFrom "2026-11-01T00:00:00Z"^^xsd:dateTime ;
+    e:holderMode e:Standing ;
+    e:answersTo s:person .
+
+s:settings-product a e:SeatSettings ;
+    e:forSeat s:seat-product ;
+    e:effectiveFrom "2026-11-01T00:00:00Z"^^xsd:dateTime ;
+    e:holderMode e:Standing ;
+    e:reportsTo s:seat-lead ;
+    e:answersTo s:person .
+
+s:settings-services a e:SeatSettings ;
+    e:forSeat s:seat-services ;
+    e:effectiveFrom "2026-11-01T00:00:00Z"^^xsd:dateTime ;
+    e:holderMode e:Standing ;
+    e:reportsTo s:seat-lead ;
+    e:answersTo s:person .
+
+s:settings-translations a e:SeatSettings ;
+    e:forSeat s:seat-translations ;
+    e:effectiveFrom "2026-11-01T00:00:00Z"^^xsd:dateTime ;
+    e:holderMode e:Standing ;
+    e:reportsTo s:seat-lead ;
+    e:answersTo s:person .
+
+s:settings-factory a e:SeatSettings ;
+    e:forSeat s:seat-factory ;
+    e:effectiveFrom "2026-11-01T00:00:00Z"^^xsd:dateTime ;
+    e:holderMode e:Standing ;
+    e:reportsTo s:seat-lead ;
+    e:answersTo s:person .
+
+s:settings-ontology a e:SeatSettings ;
+    e:forSeat s:seat-ontology ;
+    e:effectiveFrom "2026-11-01T00:00:00Z"^^xsd:dateTime ;
+    e:holderMode e:Standing ;
+    e:reportsTo s:seat-lead ;
+    e:answersTo s:person .
+
+s:settings-work-a a e:SeatSettings ;
+    e:forSeat s:seat-work-a ;
+    e:effectiveFrom "2026-12-08T09:00:00Z"^^xsd:dateTime ;
+    e:holderMode e:OnDemand ;
+    e:reportsTo s:seat-ontology .
+
+s:settings-work-b a e:SeatSettings ;
+    e:forSeat s:seat-work-b ;
+    e:effectiveFrom "2026-12-09T11:00:00Z"^^xsd:dateTime ;
+    e:holderMode e:OnDemand ;
+    e:reportsTo s:seat-services .
+
+s:settings-work-c a e:SeatSettings ;
+    e:forSeat s:seat-work-c ;
+    e:effectiveFrom "2026-12-09T13:00:00Z"^^xsd:dateTime ;
+    e:holderMode e:OnDemand ;
+    e:reportsTo s:seat-product .
+
+s:settings-review-c a e:SeatSettings ;
+    e:forSeat s:seat-review-c ;
+    e:effectiveFrom "2026-12-09T13:00:00Z"^^xsd:dateTime ;
+    e:holderMode e:OnDemand ;
+    e:reportsTo s:seat-product .
+
+# --- Sessions ---------------------------------------------------------------------
+
+s:session-lead a e:Session ;
+    rdfs:label "Leading session" ;
+    sw:runsModel "model-a" .
+
+s:session-product a e:Session ;
+    rdfs:label "Product session" ;
+    sw:runsModel "model-a" .
+
+s:session-services a e:Session ;
+    rdfs:label "Cloud services session" ;
+    sw:runsModel "model-a" .
+
+s:session-translations a e:Session ;
+    rdfs:label "Translations session" ;
+    sw:runsModel "model-a" .
+
+s:session-ontology a e:Session ;
+    rdfs:label "Ontology session" ;
+    sw:runsModel "model-a" .
+
+# Task A's first run stopped at the usage limit; the resumed run is a new session.
+s:session-a1 a e:Session ;
+    rdfs:label "Task A, first run" ;
+    sw:runsModel "model-a" ;
+    e:stoppedAt "2026-12-08T10:30:00Z"^^xsd:dateTime .
+
+s:session-a2 a e:Session ;
+    rdfs:label "Task A, resumed run" ;
+    sw:runsModel "model-a" .
+
+# The broker stopped task B's session when the task ended failed.
+s:session-b1 a e:Session ;
+    rdfs:label "Task B run" ;
+    sw:runsModel "model-a" ;
+    e:stoppedAt "2026-12-09T11:50:00Z"^^xsd:dateTime .
+
+s:session-c1 a e:Session ;
+    rdfs:label "Task C run" ;
+    sw:runsModel "model-a" .
+
+s:session-r1 a e:Session ;
+    rdfs:label "Task C review, round 1" ;
+    sw:runsModel "model-b" .
+
+s:session-r2 a e:Session ;
+    rdfs:label "Task C review, round 2" ;
+    sw:runsModel "model-b" .
+
+# --- Holdings ---------------------------------------------------------------------
+
+s:holding-lead a e:Holding ;
+    e:ofSeat s:seat-lead ;
+    e:bySession s:session-lead ;
+    e:startedAt "2026-11-01T08:00:00Z"^^xsd:dateTime .
+
+s:holding-product a e:Holding ;
+    e:ofSeat s:seat-product ;
+    e:bySession s:session-product ;
+    e:startedAt "2026-11-01T08:00:00Z"^^xsd:dateTime .
+
+s:holding-services a e:Holding ;
+    e:ofSeat s:seat-services ;
+    e:bySession s:session-services ;
+    e:startedAt "2026-11-01T08:00:00Z"^^xsd:dateTime .
+
+s:holding-translations a e:Holding ;
+    e:ofSeat s:seat-translations ;
+    e:bySession s:session-translations ;
+    e:startedAt "2026-11-01T08:00:00Z"^^xsd:dateTime .
+
+s:holding-ontology a e:Holding ;
+    e:ofSeat s:seat-ontology ;
+    e:bySession s:session-ontology ;
+    e:startedAt "2026-11-01T08:00:00Z"^^xsd:dateTime .
+
+# In our setup the leading session also runs the factory stream. The base
+# lets a session hold one seat at a time, so this holding cannot be recorded
+# and the factory stream's seat shows as empty:
+#
+# s:holding-factory a e:Holding ;
+#     e:ofSeat s:seat-factory ;
+#     e:bySession s:session-lead ;
+#     e:startedAt "2026-11-01T08:00:00Z"^^xsd:dateTime .
+
+s:holding-a1 a e:Holding ;
+    e:ofSeat s:seat-work-a ;
+    e:bySession s:session-a1 ;
+    e:startedAt "2026-12-08T09:01:00Z"^^xsd:dateTime .
+
+s:holding-a2 a e:Holding ;
+    e:ofSeat s:seat-work-a ;
+    e:bySession s:session-a2 ;
+    e:startedAt "2026-12-08T15:00:00Z"^^xsd:dateTime ;
+    e:endedAt "2026-12-08T16:20:00Z"^^xsd:dateTime ;
+    e:endReason e:WorkDone .
+
+s:holding-b1 a e:Holding ;
+    e:ofSeat s:seat-work-b ;
+    e:bySession s:session-b1 ;
+    e:startedAt "2026-12-09T11:02:00Z"^^xsd:dateTime .
+
+s:holding-c1 a e:Holding ;
+    e:ofSeat s:seat-work-c ;
+    e:bySession s:session-c1 ;
+    e:startedAt "2026-12-09T13:02:00Z"^^xsd:dateTime ;
+    e:endedAt "2026-12-09T16:10:00Z"^^xsd:dateTime ;
+    e:endReason e:WorkDone .
+
+s:holding-r1 a e:Holding ;
+    e:ofSeat s:seat-review-c ;
+    e:bySession s:session-r1 ;
+    e:startedAt "2026-12-09T14:20:00Z"^^xsd:dateTime ;
+    e:endedAt "2026-12-09T14:45:00Z"^^xsd:dateTime ;
+    e:endReason e:WorkDone .
+
+s:holding-r2 a e:Holding ;
+    e:ofSeat s:seat-review-c ;
+    e:bySession s:session-r2 ;
+    e:startedAt "2026-12-09T15:50:00Z"^^xsd:dateTime ;
+    e:endedAt "2026-12-09T16:05:00Z"^^xsd:dateTime ;
+    e:endReason e:WorkDone .
+
+# --- Tasks ------------------------------------------------------------------------
+
+s:task-a a e:Task ;
+    rdfs:label "Report the toolchain's registry dependencies" ;
+    e:inStream s:stream-ontology ;
+    e:statement "List every registry package the ontology toolchain depends on and which ones have no published version." ;
+    e:handedOutAt "2026-12-08T09:00:00Z"^^xsd:dateTime ;
+    e:onBehalfOf s:person ;
+    e:handedOutBy s:seat-ontology ;
+    e:assignedTo s:seat-work-a ;
+    e:followsWorkflow sw:BrokerTaskWorkflow .
+
+s:task-b a e:Task ;
+    rdfs:label "Find why the staging job queue drops retries" ;
+    e:inStream s:stream-services ;
+    e:statement "Find out why the staging job queue drops retries and report the cause." ;
+    e:handedOutAt "2026-12-09T11:00:00Z"^^xsd:dateTime ;
+    e:onBehalfOf s:person ;
+    e:handedOutBy s:seat-services ;
+    e:assignedTo s:seat-work-b ;
+    e:followsWorkflow sw:BrokerTaskWorkflow .
+
+s:task-c a e:Task ;
+    rdfs:label "Show the last sync time in the mobile settings" ;
+    e:inStream s:stream-product ;
+    e:statement "Show when the app last synced on the mobile settings screen." ;
+    e:handedOutAt "2026-12-09T13:00:00Z"^^xsd:dateTime ;
+    e:onBehalfOf s:person ;
+    e:handedOutBy s:seat-product ;
+    e:assignedTo s:seat-work-c ;
+    e:followsWorkflow sw:CodeChangeWorkflow .
+
+# --- Task A: parked for a usage limit, resumed, done --------------------------
+
+s:change-a-1 a e:StateChange ;
+    e:ofTask s:task-a ;
+    e:toState sw:Queued ;
+    e:changedAt "2026-12-08T09:00:00Z"^^xsd:dateTime ;
+    e:changedBy s:seat-ontology .
+
+s:change-a-2 a e:StateChange ;
+    e:ofTask s:task-a ;
+    e:follows s:change-a-1 ;
+    e:viaTransition sw:Start ;
+    e:toState sw:Running ;
+    e:changedAt "2026-12-08T09:01:00Z"^^xsd:dateTime ;
+    e:changedBy s:seat-work-a .
+
+s:request-a-1 a sw:ApprovalRequest ;
+    sw:askedBy s:seat-work-a ;
+    sw:askedOf s:seat-ontology ;
+    sw:onTask s:task-a ;
+    sw:asksFor "Fetch the public registry index." ;
+    sw:askedAt "2026-12-08T09:10:00Z"^^xsd:dateTime ;
+    sw:settledAt "2026-12-08T09:12:00Z"^^xsd:dateTime ;
+    sw:outcome sw:Granted .
+
+# Recorded by the broker for the worker seat, at the moment its session stopped.
+s:change-a-3 a e:StateChange ;
+    e:ofTask s:task-a ;
+    e:follows s:change-a-2 ;
+    e:viaTransition sw:Park ;
+    e:toState sw:Parked ;
+    e:changedAt "2026-12-08T10:30:00Z"^^xsd:dateTime ;
+    e:changedBy s:seat-work-a ;
+    sw:parkReason sw:UsageLimit ;
+    e:note "Dependencies listed for the checker and the reasoner; the registry client is next." .
+
+s:change-a-4 a e:StateChange ;
+    e:ofTask s:task-a ;
+    e:follows s:change-a-3 ;
+    e:viaTransition sw:Resume ;
+    e:toState sw:Running ;
+    e:changedAt "2026-12-08T15:00:00Z"^^xsd:dateTime ;
+    e:changedBy s:seat-work-a .
+
+s:change-a-5 a e:StateChange ;
+    e:ofTask s:task-a ;
+    e:follows s:change-a-4 ;
+    e:viaTransition sw:Finish ;
+    e:toState sw:Done ;
+    e:changedAt "2026-12-08T16:20:00Z"^^xsd:dateTime ;
+    e:changedBy s:seat-work-a ;
+    e:result "Report: 14 packages, 3 of them without a published version." .
+
+# --- Task B: its approval request timed out, so it ended failed ---------------
+
+s:change-b-1 a e:StateChange ;
+    e:ofTask s:task-b ;
+    e:toState sw:Queued ;
+    e:changedAt "2026-12-09T11:00:00Z"^^xsd:dateTime ;
+    e:changedBy s:seat-services .
+
+s:change-b-2 a e:StateChange ;
+    e:ofTask s:task-b ;
+    e:follows s:change-b-1 ;
+    e:viaTransition sw:Start ;
+    e:toState sw:Running ;
+    e:changedAt "2026-12-09T11:02:00Z"^^xsd:dateTime ;
+    e:changedBy s:seat-work-b .
+
+s:request-b-1 a sw:ApprovalRequest ;
+    sw:askedBy s:seat-work-b ;
+    sw:askedOf s:seat-services ;
+    sw:onTask s:task-b ;
+    sw:asksFor "Restart the staging queue service to reproduce the dropped retries." ;
+    sw:askedAt "2026-12-09T11:20:00Z"^^xsd:dateTime ;
+    sw:settledAt "2026-12-09T11:50:00Z"^^xsd:dateTime ;
+    sw:outcome sw:TimedOut .
+
+s:change-b-3 a e:StateChange ;
+    e:ofTask s:task-b ;
+    e:follows s:change-b-2 ;
+    e:viaTransition sw:FailOnApprovalTimeout ;
+    e:toState sw:Failed ;
+    e:changedAt "2026-12-09T11:50:00Z"^^xsd:dateTime ;
+    e:changedBy s:seat-work-b ;
+    e:note "The request to restart the staging queue service timed out after 30 minutes." .
+
+# --- Task C: two review rounds, merged at the approved head, live after the go -
+
+s:change-c-1 a e:StateChange ;
+    e:ofTask s:task-c ;
+    e:toState sw:Queued ;
+    e:changedAt "2026-12-09T13:00:00Z"^^xsd:dateTime ;
+    e:changedBy s:seat-product .
+
+s:change-c-2 a e:StateChange ;
+    e:ofTask s:task-c ;
+    e:follows s:change-c-1 ;
+    e:viaTransition sw:Start ;
+    e:toState sw:Running ;
+    e:changedAt "2026-12-09T13:02:00Z"^^xsd:dateTime ;
+    e:changedBy s:seat-work-c .
+
+s:gate-c-1 a sw:GateRun ;
+    sw:checkFor s:task-c ;
+    sw:checkedHead "4f2a9c1" ;
+    sw:checkVerdict sw:CheckPass ;
+    sw:checkRanAt "2026-12-09T14:10:00Z"^^xsd:dateTime ;
+    sw:checkRanBy s:seat-work-c ;
+    sw:gatePlacement s:placement-gate-c-1 .
+
+s:change-c-3 a e:StateChange ;
+    e:ofTask s:task-c ;
+    e:follows s:change-c-2 ;
+    e:viaTransition sw:OpenForReview ;
+    e:toState sw:InReview ;
+    e:changedAt "2026-12-09T14:15:00Z"^^xsd:dateTime ;
+    e:changedBy s:seat-work-c ;
+    sw:head "4f2a9c1" ;
+    e:note "Pull request 212 opened." .
+
+s:change-c-4 a e:StateChange ;
+    e:ofTask s:task-c ;
+    e:follows s:change-c-3 ;
+    e:viaTransition sw:RequestChanges ;
+    e:toState sw:Running ;
+    e:changedAt "2026-12-09T14:45:00Z"^^xsd:dateTime ;
+    e:changedBy s:seat-review-c ;
+    sw:head "4f2a9c1" ;
+    e:note "The time is shown in UTC; show it in the device's time zone." .
+
+s:gate-c-2 a sw:GateRun ;
+    sw:checkFor s:task-c ;
+    sw:checkedHead "9c0e5d2" ;
+    sw:checkVerdict sw:CheckFail ;
+    sw:checkRanAt "2026-12-09T15:20:00Z"^^xsd:dateTime ;
+    sw:checkRanBy s:seat-work-c .
+
+s:gate-c-3 a sw:GateRun ;
+    sw:checkFor s:task-c ;
+    sw:checkedHead "b81d0e7" ;
+    sw:checkVerdict sw:CheckPass ;
+    sw:checkRanAt "2026-12-09T15:40:00Z"^^xsd:dateTime ;
+    sw:checkRanBy s:seat-work-c .
+
+s:change-c-5 a e:StateChange ;
+    e:ofTask s:task-c ;
+    e:follows s:change-c-4 ;
+    e:viaTransition sw:OpenForReview ;
+    e:toState sw:InReview ;
+    e:changedAt "2026-12-09T15:45:00Z"^^xsd:dateTime ;
+    e:changedBy s:seat-work-c ;
+    sw:head "b81d0e7" ;
+    e:note "Pull request 212 updated: the time follows the device's time zone." .
+
+s:change-c-6 a e:StateChange ;
+    e:ofTask s:task-c ;
+    e:follows s:change-c-5 ;
+    e:viaTransition sw:Approve ;
+    e:toState sw:Approved ;
+    e:changedAt "2026-12-09T16:05:00Z"^^xsd:dateTime ;
+    e:changedBy s:seat-review-c ;
+    sw:head "b81d0e7" .
+
+s:change-c-7 a e:StateChange ;
+    e:ofTask s:task-c ;
+    e:follows s:change-c-6 ;
+    e:viaTransition sw:Merge ;
+    e:toState sw:Merged ;
+    e:changedAt "2026-12-09T16:10:00Z"^^xsd:dateTime ;
+    e:changedBy s:seat-work-c ;
+    sw:head "b81d0e7" ;
+    e:result "Merged: pull request 212." .
+
+s:change-c-8 a e:StateChange ;
+    e:ofTask s:task-c ;
+    e:follows s:change-c-7 ;
+    e:viaTransition sw:AskGo ;
+    e:toState sw:AwaitingGo ;
+    e:changedAt "2026-12-09T16:30:00Z"^^xsd:dateTime ;
+    e:changedBy s:seat-product ;
+    e:note "Put the mobile build with the last sync time on the shared staging machine." .
+
+s:change-c-9 a e:StateChange ;
+    e:ofTask s:task-c ;
+    e:follows s:change-c-8 ;
+    e:viaTransition sw:GiveGo ;
+    e:toState sw:Cleared ;
+    e:changedAt "2026-12-09T17:05:00Z"^^xsd:dateTime ;
+    e:changedBy s:person ;
+    e:note "Go." .
+
+s:change-c-10 a e:StateChange ;
+    e:ofTask s:task-c ;
+    e:follows s:change-c-9 ;
+    e:viaTransition sw:GoLive ;
+    e:toState sw:Live ;
+    e:changedAt "2026-12-09T17:20:00Z"^^xsd:dateTime ;
+    e:changedBy s:seat-product ;
+    e:result "Live on the shared staging machine: build 3.4.1." .
+
+# --- Promises and decisions -----------------------------------------------------
+
+s:promise-1 a e:Promise ;
+    rdfs:label "Last sync time for the person" ;
+    e:madeBy s:seat-product ;
+    e:owedTo s:person ;
+    e:aboutTask s:task-c ;
+    e:statement "Show the last sync time in the mobile settings, reviewed and live on staging." ;
+    e:openedAt "2026-12-09T13:00:00Z"^^xsd:dateTime ;
+    e:closedAt "2026-12-09T17:20:00Z"^^xsd:dateTime ;
+    e:closedAs e:PromiseKept ;
+    e:note "Live on staging." .
+
+s:promise-2 a e:Promise ;
+    rdfs:label "Weekly summary for the person" ;
+    e:madeBy s:seat-lead ;
+    e:owedTo s:person ;
+    e:statement "Send the weekly summary of what each stream shipped." ;
+    e:openedAt "2026-12-08T08:30:00Z"^^xsd:dateTime .
+
+s:decision-1 a e:Decision ;
+    rdfs:label "Which workflow each stream's tasks follow" ;
+    e:madeBy s:seat-lead ;
+    e:statement "Background tasks follow the broker task workflow; the product stream's tasks follow the code change workflow." ;
+    e:decidedAt "2026-11-01T08:30:00Z"^^xsd:dateTime ;
+    e:reason "Only the product stream ships code to shared machines so far." .
+
+# CI on the approved head, after the gate passed and before the merge.
+s:ci-c-1 a sw:CiRun ;
+    sw:checkFor s:task-c ;
+    sw:checkedHead "b81d0e7" ;
+    sw:checkVerdict sw:CheckPass ;
+    sw:checkRanAt "2026-12-09T16:00:00Z"^^xsd:dateTime .
+
+# The gate on task C ran on the implementation layer's sample mini, the only
+# machine this deployment has paired. The gate took capacity like any work.
+s:pairing-mini a fi:Pairing ;
+    fi:pairs m:mini ;
+    fi:withDeployment s:deployment ;
+    fi:requestedAt "2026-12-01T00:10:00Z"^^xsd:dateTime ;
+    fi:approvedBy s:person ;
+    fi:approvedAt "2026-12-01T00:12:00Z"^^xsd:dateTime .
+
+s:reading-mini-gate a fi:LoadReading ;
+    fi:forMachine m:mini ;
+    fi:basedOn m:measure-mini ;
+    fi:readAt "2026-12-09T13:59:00Z"^^xsd:dateTime ;
+    fi:freeCapacity 8.0 .
+
+s:placement-gate-c-1 a fi:Placement ;
+    fi:forWork s:task-c ;
+    fi:onCompute m:mini ;
+    fi:placedAt "2026-12-09T14:00:00Z"^^xsd:dateTime ;
+    fi:placedBy s:seat-work-c ;
+    fi:compared s:reading-mini-gate .

@@ -1,0 +1,11 @@
+# @ask     Which heads went up for review, and which gate run passed on each?
+# @expect  rows == 2
+# @from    Only a head that passed the gate is pushed and put up for review.
+PREFIX e: <https://erden.sh/o/erden/factory#>
+PREFIX sw: <https://erden.sh/o/erden/factory-software#>
+SELECT ?task ?head ?gate
+WHERE {
+    ?c e:ofTask ?task ; e:viaTransition ?t ; sw:head ?head .
+    ?t e:requires sw:GatePassRequired .
+    ?gate a sw:GateRun ; sw:checkFor ?task ; sw:checkedHead ?head ; sw:checkVerdict sw:CheckPass .
+}

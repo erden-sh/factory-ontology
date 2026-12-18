@@ -1,0 +1,10 @@
+# @ask     Which tasks ended failed, and why?
+# @expect  rows == 1
+# @from    A task's state is the last change in its chain; a task whose approval timed out ends failed, and the change says so.
+PREFIX e: <https://erden.sh/o/erden/factory#>
+PREFIX sw: <https://erden.sh/o/erden/factory-software#>
+SELECT ?task ?why
+WHERE {
+    ?c e:ofTask ?task ; e:toState sw:Failed ; e:note ?why .
+    FILTER NOT EXISTS { ?next e:follows ?c }
+}
