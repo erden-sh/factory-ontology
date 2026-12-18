@@ -1,0 +1,14 @@
+# @ask     For which runs can't we say which tools they used?
+# @expect  rows == 1
+# @from    A run is undetermined unless a current completeness or no-value record covers the property; a current gap, or no record at all, leaves it undetermined.
+PREFIX u: <https://erden.sh/o/erden/unknowns#>
+PREFIX s: <https://erden.sh/o/erden/unknowns-example#>
+SELECT ?run
+WHERE {
+    VALUES ?run { s:run-1 s:run-2 s:run-3 s:run-4 }
+    FILTER NOT EXISTS {
+        ?st u:about ?run ; u:onProperty "https://erden.sh/o/erden/unknowns-example#usedTool" .
+        FILTER NOT EXISTS { ?n u:supersedes ?st }
+        FILTER NOT EXISTS { ?st a u:Gap }
+    }
+}

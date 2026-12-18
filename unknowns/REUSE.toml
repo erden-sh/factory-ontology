@@ -1,0 +1,7 @@
+version = 1
+
+[[annotations]]
+path = ["**"]
+precedence = "override"
+SPDX-FileCopyrightText = ["2026 Ingenio Ventures Inc"]
+SPDX-License-Identifier = "CC-BY-4.0"

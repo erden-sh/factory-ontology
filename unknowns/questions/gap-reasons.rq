@@ -1,0 +1,7 @@
+# @ask     Which reasons can a gap give?
+# @expect  rows == 6
+# @from    The top concepts of u:Reasons: not collected, not known, withheld, inaccessible, deleted, excluded.
+PREFIX u: <https://erden.sh/o/erden/unknowns#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?reason ?label
+WHERE { ?reason skos:topConceptOf u:Reasons ; skos:prefLabel ?label . }

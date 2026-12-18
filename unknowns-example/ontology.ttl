@@ -1,0 +1,28 @@
+@prefix s: <https://erden.sh/o/erden/unknowns-example#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+
+<https://erden.sh/o/erden/unknowns-example> a owl:Ontology ;
+    rdfs:label "Unknowns, a worked example"@en ;
+    dct:title "Unknowns, a worked example"@en ;
+    dct:description "Four runs and the question which tools each one used, recorded with @erden/unknowns: one complete, one checked and empty, one with a gap, one where the question does not apply."@en ;
+    rdfs:comment "A plain query says three of the four runs used no tools. Read with the unknowns records, one used none, one is undetermined and one cannot have tools. The questions pin each answer."@en ;
+    dct:creator "Ingenio Ventures Inc" ;
+    dct:license <https://creativecommons.org/licenses/by/4.0/> ;
+    dct:created "2026-12-18"^^xsd:date ;
+    dct:modified "2026-12-18"^^xsd:date .
+
+dct:title a owl:AnnotationProperty .
+dct:description a owl:AnnotationProperty .
+dct:creator a owl:AnnotationProperty .
+dct:license a owl:AnnotationProperty .
+dct:created a owl:AnnotationProperty .
+dct:modified a owl:AnnotationProperty .
+
+s:usedTool a owl:ObjectProperty ;
+    rdfs:label "used tool"@en ;
+    rdfs:comment "A tool a run used."@en ;
+    rdfs:domain owl:Thing ;
+    rdfs:range owl:Thing .

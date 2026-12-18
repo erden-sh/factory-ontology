@@ -1,0 +1,33 @@
+{
+  "$schema": "https://erden.dev/schemas/manifest/v1.json",
+  "schemaVersion": 1,
+  "canonicalIri": "https://erden.sh/o/erden/unknowns",
+  "alias": "@erden/unknowns",
+  "ownedIriPrefixes": [
+    "https://erden.sh/o/erden/unknowns#"
+  ],
+  "title": "Unknowns: saying what the data does not say",
+  "description": "Records that say, for one thing and one property, whether its values are complete, not available and why, or cannot exist, so missing data is not read as none.",
+  "registry": "https://registry.erden.sh",
+  "sources": {
+    "ontology": [
+      "ontology.ttl"
+    ],
+    "shapes": [
+      "shapes.ttl"
+    ],
+    "competencyQuestions": [
+      "questions"
+    ]
+  },
+  "dependencies": {
+    "@erden/dcmi-terms": "^2020.1.20",
+    "@erden/skos": "^2009.8.18"
+  },
+  "lint": {
+    "rules": {
+      "erden/missing-license": "error",
+      "erden/missing-notice": "error"
+    }
+  }
+}

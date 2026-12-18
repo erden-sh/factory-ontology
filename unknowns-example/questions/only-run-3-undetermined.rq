@@ -1,0 +1,14 @@
+# @ask     Is any run other than run 3 undetermined?
+# @expect  rows == 0
+# @from    Pins the answer of runs-undetermined: run 3 is the one.
+PREFIX u: <https://erden.sh/o/erden/unknowns#>
+PREFIX s: <https://erden.sh/o/erden/unknowns-example#>
+SELECT ?run
+WHERE {
+    VALUES ?run { s:run-1 s:run-2 s:run-4 }
+    FILTER NOT EXISTS {
+        ?st u:about ?run ; u:onProperty "https://erden.sh/o/erden/unknowns-example#usedTool" .
+        FILTER NOT EXISTS { ?n u:supersedes ?st }
+        FILTER NOT EXISTS { ?st a u:Gap }
+    }
+}

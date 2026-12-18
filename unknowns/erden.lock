@@ -1,0 +1,43 @@
+lockfileVersion: 1
+registryOrigin: "https://registry.erden.sh"
+manifestDependencySha256: "a2423642dc179513beb9a08f664c9b4eeaf2289a08e84e038a79e0d2311cb06c"
+root:
+  canonicalIri: "https://erden.sh/o/erden/unknowns"
+  alias: "@erden/unknowns"
+directDependencies:
+  - identifier: "@erden/dcmi-terms"
+    requested: "^2020.1.20"
+    canonicalIri: "http://purl.org/dc/terms/"
+    version: "2020.1.20"
+    archiveSha256: "e625b99f3ef50246dc9e8505c8e83999cd4a85c3911f1dec838107eab192b0ad"
+  - identifier: "@erden/skos"
+    requested: "^2009.8.18"
+    canonicalIri: "http://www.w3.org/2004/02/skos/core"
+    version: "2009.8.18"
+    archiveSha256: "4b2277eda67039bbb3808bf914941a0b958bcf7688e4a1b37b42ab9745890a4c"
+aliasMappings:
+  - alias: "@erden/dcmi-terms"
+    canonicalIri: "http://purl.org/dc/terms/"
+  - alias: "@erden/skos"
+    canonicalIri: "http://www.w3.org/2004/02/skos/core"
+packages:
+  - canonicalIri: "http://purl.org/dc/terms/"
+    version: "2020.1.20"
+    archiveSha256: "e625b99f3ef50246dc9e8505c8e83999cd4a85c3911f1dec838107eab192b0ad"
+    dependencies: []
+  - canonicalIri: "http://www.w3.org/2004/02/skos/core"
+    version: "2009.8.18"
+    archiveSha256: "4b2277eda67039bbb3808bf914941a0b958bcf7688e4a1b37b42ab9745890a4c"
+    dependencies: []
+toolchain:
+  validator:
+    version: "1.0.0"
+    sha256: "6b7bf9de052e8bef68025cc0c6102bb5b4bc04dad929d4278aa1d96ee2584519"
+  reasoner:
+    version: "0.3.0+purrdf.0.12.0.dfb1df7"
+    sha256: "fc444990f8c8c180df359a6beca8811fa3f4f2382f590fcb2f2a56957c19529c"
+counts:
+  directDependencies: 2
+  aliasMappings: 2
+  packages: 2
+  edges: 0

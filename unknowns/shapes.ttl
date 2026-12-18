@@ -1,0 +1,98 @@
+@prefix u: <https://erden.sh/o/erden/unknowns#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sx: <https://erden.sh/o/erden/shapes#> .
+
+u:Prefixes sh:declare [ sh:prefix "u" ; sh:namespace "https://erden.sh/o/erden/unknowns#"^^xsd:anyURI ] ,
+    [ sh:prefix "skos" ; sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ] .
+
+# Every statement, whatever it was typed as, says what it is about and is
+# exactly one of the three kinds.
+u:StatementShape a sh:NodeShape ;
+    sh:targetClass u:Statement, u:Complete, u:Gap, u:NoValuePossible ;
+    sh:xone ( [ sh:class u:Complete ] [ sh:class u:Gap ] [ sh:class u:NoValuePossible ] ) ;
+    sh:message "A statement must be exactly one of complete, gap or no value possible." ;
+    sh:property [ sh:path u:about ; sh:minCount 1 ; sh:maxCount 1 ;
+            sh:message "A statement needs exactly one thing it is about (u:about)." ] ,
+        [ sh:path u:onProperty ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ;
+            sh:pattern "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s]+$" ;
+            sh:message "A statement needs exactly one u:onProperty: the property's full IRI, as a string." ] ,
+        [ sh:path u:asOf ; sh:maxCount 1 ; sh:datatype xsd:dateTime ;
+            sh:message "u:asOf is at most one xsd:dateTime." ] ,
+        [ sh:path u:explanation ; sh:maxCount 1 ; sh:datatype xsd:string ;
+            sh:message "u:explanation is at most one string." ] .
+
+u:GapShape a sh:NodeShape ;
+    sh:targetClass u:Gap ;
+    sh:property [ sh:path u:reason ; sh:minCount 1 ; sh:maxCount 1 ; sh:node u:ReasonShape ;
+        sh:message "A gap needs exactly one reason from u:Reasons, or a narrower one." ] .
+
+# A reason is in the scheme when it, or a broader concept above it, is a top
+# concept of u:Reasons. Narrower reasons from other layers pass.
+u:ReasonShape a sh:NodeShape ;
+    sh:property [ sh:path ( [ sh:zeroOrMorePath skos:broader ] skos:topConceptOf ) ;
+        sh:hasValue u:Reasons ;
+        sh:message "The reason must be in u:Reasons: a top concept of it, or narrower than one." ] .
+
+u:CompleteShape a sh:NodeShape ;
+    sh:targetClass u:Complete ;
+    sh:property [ sh:path u:method ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ;
+            sh:message "A completeness record needs exactly one method: how it was established." ] ,
+        [ sh:path u:asOf ; sh:minCount 1 ;
+            sh:message "A completeness record needs the time it held (u:asOf)." ] .
+
+# Two current statements about the same values cannot both stand: one must
+# supersede the other.
+u:OneCurrentStatement a sh:NodeShape ;
+    sh:targetClass u:Statement, u:Complete, u:Gap, u:NoValuePossible ;
+    sx:selftestFixture """t:a a u:Gap ; u:about t:x ; u:onProperty "urn:p" ; u:reason u:NotKnown . t:b a u:NoValuePossible ; u:about t:x ; u:onProperty "urn:p" .""" ;
+    sh:sparql [
+        sh:message "Another current statement covers the same thing and property; the newer one must supersede the older." ;
+        sh:prefixes u:Prefixes ;
+        sh:select """SELECT DISTINCT $this WHERE {
+            $this u:about ?x ; u:onProperty ?p .
+            ?other u:about ?x ; u:onProperty ?p .
+            FILTER (!sameTerm($this, ?other))
+            FILTER NOT EXISTS { ?n u:supersedes $this }
+            FILTER NOT EXISTS { ?m u:supersedes ?other }
+        }"""
+    ] .
+
+# A statement may only supersede one about the same thing and property.
+u:SupersedesTheSameValues a sh:NodeShape ;
+    sh:targetClass u:Statement, u:Complete, u:Gap, u:NoValuePossible ;
+    sx:selftestFixture """t:a a u:Gap ; u:about t:x ; u:onProperty "urn:p" ; u:reason u:NotKnown . t:b a u:NoValuePossible ; u:about t:y ; u:onProperty "urn:p" ; u:supersedes t:a .""" ;
+    sh:sparql [
+        sh:message "This statement supersedes one about a different thing or property." ;
+        sh:prefixes u:Prefixes ;
+        sh:select """SELECT DISTINCT $this WHERE {
+            $this u:supersedes ?old ; u:about ?x ; u:onProperty ?p .
+            FILTER NOT EXISTS { ?old u:about ?x ; u:onProperty ?p }
+        }"""
+    ] .
+
+# Supersession never loops back on itself.
+u:NoSupersessionCycle a sh:NodeShape ;
+    sh:targetClass u:Statement, u:Complete, u:Gap, u:NoValuePossible ;
+    sx:selftestFixture """t:a a u:Gap ; u:about t:x ; u:onProperty "urn:p" ; u:reason u:NotKnown ; u:supersedes t:b . t:b a u:NoValuePossible ; u:about t:x ; u:onProperty "urn:p" ; u:supersedes t:a .""" ;
+    sh:sparql [
+        sh:message "Supersession loops back to this statement, so no statement in the loop is current." ;
+        sh:prefixes u:Prefixes ;
+        sh:select """SELECT DISTINCT $this WHERE { $this u:supersedes+ $this }"""
+    ] .
+
+# A current "no value possible" contradicts a stated value.
+u:NoValueMeansNone a sh:NodeShape ;
+    sh:targetClass u:NoValuePossible ;
+    sx:selftestFixture """t:a a u:NoValuePossible ; u:about t:x ; u:onProperty "http://www.w3.org/2000/01/rdf-schema#label" . t:x <http://www.w3.org/2000/01/rdf-schema#label> "a value" .""" ;
+    sh:sparql [
+        sh:message "The data states a value that this record says cannot exist." ;
+        sh:prefixes u:Prefixes ;
+        sh:select """SELECT DISTINCT $this WHERE {
+            $this u:about ?x ; u:onProperty ?p .
+            FILTER NOT EXISTS { ?n u:supersedes $this }
+            ?x ?q ?v .
+            FILTER (STR(?q) = STR(?p))
+        }"""
+    ] .

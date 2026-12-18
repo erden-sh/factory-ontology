@@ -1,0 +1,33 @@
+@prefix u: <https://erden.sh/o/erden/unknowns#> .
+@prefix s: <https://erden.sh/o/erden/unknowns-example#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Four runs and the question "which tools did each run use?", asked of
+# s:usedTool. Run 1's tools are all recorded; run 2 was checked and used none;
+# run 3's log was not kept; run 4 only planned and could not use tools.
+# A plain query says runs 2, 3 and 4 all used none. With these records, only
+# run 2 did; run 3 is undetermined and run 4 is not a fair question.
+
+s:run-1 rdfs:label "run 1" ; s:usedTool s:editor, s:shell .
+s:run-2 rdfs:label "run 2" .
+s:run-3 rdfs:label "run 3" ; s:usedTool s:shell .
+s:run-4 rdfs:label "run 4" .
+s:editor rdfs:label "editor" .
+s:shell rdfs:label "shell" .
+
+s:complete-1 a u:Complete ; u:about s:run-1 ;
+    u:onProperty "https://erden.sh/o/erden/unknowns-example#usedTool" ;
+    u:asOf "2026-12-17T00:00:00Z"^^xsd:dateTime ; u:method "Read the run's full log." .
+
+s:complete-2 a u:Complete ; u:about s:run-2 ;
+    u:onProperty "https://erden.sh/o/erden/unknowns-example#usedTool" ;
+    u:asOf "2026-12-17T00:00:00Z"^^xsd:dateTime ; u:method "Read the run's full log." .
+
+s:gap-3 a u:Gap ; u:about s:run-3 ;
+    u:onProperty "https://erden.sh/o/erden/unknowns-example#usedTool" ;
+    u:reason u:NotCollected ; u:explanation "Only the last part of the log was kept; it shows the shell, which may not be all." .
+
+s:none-4 a u:NoValuePossible ; u:about s:run-4 ;
+    u:onProperty "https://erden.sh/o/erden/unknowns-example#usedTool" ;
+    u:explanation "A planning run has no tools." .

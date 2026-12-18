@@ -1,0 +1,117 @@
+@prefix u: <https://erden.sh/o/erden/unknowns#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+
+<https://erden.sh/o/erden/unknowns> a owl:Ontology ;
+    rdfs:label "Unknowns: saying what the data does not say"@en ;
+    dct:title "Unknowns: saying what the data does not say"@en ;
+    dct:description "Records that say, for one thing and one property, whether its values are known to be complete, not available and why, or cannot exist. A query reads them so that missing data is not taken to mean none."@en ;
+    rdfs:comment "RDF and OWL assume an open world: a missing statement means only that nothing was stated. A query that checks for existence, or counts, reads a missing statement as none, which is wrong unless someone checked. This layer makes the difference explicit for one thing and one property at a time. A completeness record says the stated values are all there are, as of a time and by a method: only then may a query treat an absent value as none. A gap says values may exist but are not in the data, and why. A no-value record says no value can exist, which is a fact, not a gap. Without any of these, the answer is undetermined. Reasons are SKOS concepts, so other layers add narrower reasons of their own. Records are only added: a later record supersedes an earlier one."@en ;
+    dct:created "2026-12-17"^^xsd:date ;
+    dct:modified "2026-12-17"^^xsd:date ;
+    dct:license <https://creativecommons.org/licenses/by/4.0/> .
+
+dct:title a owl:AnnotationProperty .
+dct:description a owl:AnnotationProperty .
+dct:created a owl:AnnotationProperty .
+dct:modified a owl:AnnotationProperty .
+dct:license a owl:AnnotationProperty .
+
+# --- The records ---------------------------------------------------------------
+
+u:Statement a owl:Class ;
+    rdfs:label "statement about values"@en ;
+    rdfs:comment "A record about the values one thing has for one property: complete, a gap, or none possible."@en .
+
+u:about a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "about"@en ;
+    rdfs:comment "The thing whose values this is about: anything."@en ;
+    rdfs:domain u:Statement ;
+    rdfs:range owl:Thing .
+
+u:onProperty a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "on property"@en ;
+    rdfs:comment "The full IRI of the property whose values this is about, as a literal. A string literal (not xsd:anyURI, which Erden does not reason over yet) keeps the property out of OWL 2 punning and out of the reasoner, which would otherwise treat it as an individual as well as a property."@en ;
+    rdfs:domain u:Statement ;
+    rdfs:range xsd:string .
+
+u:asOf a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "as of"@en ;
+    rdfs:comment "When this held. A later record can say otherwise."@en ;
+    rdfs:domain u:Statement ;
+    rdfs:range xsd:dateTime .
+
+u:explanation a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "explanation"@en ;
+    rdfs:comment "Why the statement holds, in plain words, for people reading the data."@en ;
+    rdfs:domain u:Statement ;
+    rdfs:range xsd:string .
+
+u:supersedes a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "supersedes"@en ;
+    rdfs:comment "The earlier statement about the same values that this one takes the place of, for example a gap later filled and checked. The earlier one stays on record."@en ;
+    rdfs:domain u:Statement ;
+    rdfs:range u:Statement .
+
+u:Complete a owl:Class ;
+    rdfs:subClassOf u:Statement ;
+    rdfs:label "complete"@en ;
+    rdfs:comment "The values stated for this thing and property are all there are, as of the time given, found by the method given. With no values stated, it says there are none: checked, and none. Only this lets a query read an absent value as none."@en .
+
+u:method a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "method"@en ;
+    rdfs:comment "How completeness was established, in plain words, such as which source was read in full."@en ;
+    rdfs:domain u:Complete ;
+    rdfs:range xsd:string .
+
+u:Gap a owl:Class ;
+    rdfs:subClassOf u:Statement ;
+    rdfs:label "gap"@en ;
+    rdfs:comment "Values may exist for this thing and property but are not in the data. Any values that are stated are some, not all. A query must report the answer as undetermined, not none."@en .
+
+u:reason a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "reason"@en ;
+    rdfs:comment "Why the values are missing: a concept in u:Reasons, or a narrower one another layer adds under it."@en ;
+    rdfs:domain u:Gap ;
+    rdfs:range skos:Concept .
+
+u:NoValuePossible a owl:Class ;
+    rdfs:subClassOf u:Statement ;
+    rdfs:label "no value possible"@en ;
+    rdfs:comment "This thing cannot have a value for this property; asking is a category mistake, not a gap. A fact, kept apart from gaps so it is never filled in later."@en .
+
+[] a owl:AllDisjointClasses ;
+    owl:members ( u:Complete u:Gap u:NoValuePossible ) .
+
+# --- Reasons for a gap ----------------------------------------------------------
+
+u:Reasons a skos:ConceptScheme ;
+    skos:prefLabel "reasons values are missing"@en ;
+    skos:definition "Why values that may exist are not in the data. Other layers add narrower reasons with skos:broader."@en .
+
+u:NotCollected a skos:Concept ; skos:inScheme u:Reasons ; skos:topConceptOf u:Reasons ;
+    skos:prefLabel "not collected"@en ;
+    skos:definition "Nobody recorded it, by design or because the source did not keep it at the time."@en .
+
+u:NotKnown a skos:Concept ; skos:inScheme u:Reasons ; skos:topConceptOf u:Reasons ;
+    skos:prefLabel "not known"@en ;
+    skos:definition "Nobody knows whether values exist or what they are."@en .
+
+u:Withheld a skos:Concept ; skos:inScheme u:Reasons ; skos:topConceptOf u:Reasons ;
+    skos:prefLabel "withheld"@en ;
+    skos:definition "The values exist and someone chose not to share them here."@en .
+
+u:Inaccessible a skos:Concept ; skos:inScheme u:Reasons ; skos:topConceptOf u:Reasons ;
+    skos:prefLabel "inaccessible"@en ;
+    skos:definition "The values exist but cannot be reached now, for example a source that is offline."@en .
+
+u:Deleted a skos:Concept ; skos:inScheme u:Reasons ; skos:topConceptOf u:Reasons ;
+    skos:prefLabel "deleted"@en ;
+    skos:definition "The values existed and were removed."@en .
+
+u:Excluded a skos:Concept ; skos:inScheme u:Reasons ; skos:topConceptOf u:Reasons ;
+    skos:prefLabel "excluded"@en ;
+    skos:definition "The values exist and were left out of this data on purpose, such as runs outside the scope of an analysis."@en .

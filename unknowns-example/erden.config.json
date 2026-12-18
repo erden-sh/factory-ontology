@@ -1,0 +1,31 @@
+{
+  "$schema": "https://erden.dev/schemas/manifest/v1.json",
+  "schemaVersion": 1,
+  "canonicalIri": "https://erden.sh/o/erden/unknowns-example",
+  "alias": "@erden/unknowns-example",
+  "ownedIriPrefixes": [
+    "https://erden.sh/o/erden/unknowns-example#"
+  ],
+  "title": "Unknowns, a worked example",
+  "description": "Four runs and which tools each used, recorded with @erden/unknowns, with questions that pin each answer.",
+  "registry": "https://registry.erden.sh",
+  "sources": {
+    "ontology": [
+      "ontology.ttl",
+      "examples/sample-unknowns.ttl"
+    ],
+    "competencyQuestions": [
+      "questions"
+    ]
+  },
+  "dependencies": {
+    "@erden/dcmi-terms": "^2020.1.20",
+    "@erden/unknowns": "^0.1.1"
+  },
+  "lint": {
+    "rules": {
+      "erden/missing-license": "error",
+      "erden/missing-notice": "error"
+    }
+  }
+}

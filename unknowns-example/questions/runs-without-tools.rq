@@ -1,0 +1,11 @@
+# @ask     Which runs are known to have used no tools?
+# @expect  rows == 1
+# @from    No tools stated is "none" only where a completeness record covers it; a gap or a no-value record means something else.
+PREFIX u: <https://erden.sh/o/erden/unknowns#>
+PREFIX s: <https://erden.sh/o/erden/unknowns-example#>
+SELECT ?run
+WHERE {
+    ?c a u:Complete ; u:about ?run ; u:onProperty "https://erden.sh/o/erden/unknowns-example#usedTool" .
+    FILTER NOT EXISTS { ?n u:supersedes ?c }
+    FILTER NOT EXISTS { ?run s:usedTool ?tool }
+}
